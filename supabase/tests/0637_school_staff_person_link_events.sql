@@ -8,6 +8,7 @@ SELECT set_config('app.network_allowed','false',true);
 
 DO $test$
 DECLARE first_event record; repeated_event record; removed_event record; network_event record; failure text;
+  generic_batch uuid; dp_batch uuid; stage_result jsonb; detail_result jsonb;
 BEGIN
   IF to_regclass('public.school_staff_registration_requests') IS NOT NULL
      OR to_regprocedure('public.request_school_staff_registration(text,text,text)') IS NOT NULL THEN
@@ -54,6 +55,68 @@ BEGIN
   IF (SELECT count(*) FROM public.school_staff_person_link_events)<>3 THEN
     RAISE EXCEPTION 'staff-link:unexpected-event-count';
   END IF;
+  -- CIECE conserva importação genérica, mas a planilha de servidores é exclusiva da Administração.
+  PERFORM set_config('app.dp_import_allowed','false',true);
+  stage_result := public.stage_import_batch(
+    'resultado-avaliacao-institucional',1,'avaliacao.csv',repeat('a',64),
+    '[{"line_ref":"1","raw":{},"normalized":{},"identity_key":"estudante:1","outcome":"valida","reasons":[]}]'::jsonb,
+    NULL,NULL
+  );
+  generic_batch := (stage_result->>'id')::uuid;
+  BEGIN
+    PERFORM public.stage_import_batch(
+      'dp-quadro-funcional',2,'servidores.xlsx',repeat('b',64),
+      '[{"line_ref":"1","raw":{},"normalized":{},"identity_key":"matricula:1","outcome":"valida","reasons":[]}]'::jsonb,
+      NULL,NULL
+    );
+    RAISE EXCEPTION 'staff-link:non-admin-staged-dp-file';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
+    IF failure NOT LIKE '%import:dp-staff-capability-required%' THEN RAISE; END IF;
+  END;
+  IF (SELECT count(*) FROM public.import_batches_list())<>1 THEN
+    RAISE EXCEPTION 'staff-link:dp-batch-visible-without-exclusive-capability';
+  END IF;
+  BEGIN
+    PERFORM public.import_batch_detail('ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid);
+    -- A consulta a um ID inexistente também deve falhar sem revelar dados DP.
+  EXCEPTION WHEN OTHERS THEN NULL;
+  END;
+  PERFORM set_config('app.dp_import_allowed','true',true);
+  stage_result := public.stage_import_batch(
+    'dp-quadro-funcional',2,'servidores.xlsx',repeat('b',64),
+    '[{"line_ref":"1","raw":{},"normalized":{},"identity_key":"matricula:1","outcome":"valida","reasons":[]}]'::jsonb,
+    NULL,NULL
+  );
+  dp_batch := (stage_result->>'id')::uuid;
+  PERFORM set_config('app.dp_import_allowed','false',true);
+  IF (SELECT count(*) FROM public.import_batches_list())<>1 THEN
+    RAISE EXCEPTION 'staff-link:dp-batch-leaked-to-general-import-user';
+  END IF;
+  BEGIN
+    PERFORM public.import_batch_detail(dp_batch);
+    RAISE EXCEPTION 'staff-link:non-admin-read-dp-batch';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
+    IF failure NOT LIKE '%import:dp-staff-capability-required%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM public.record_import_event(dp_batch,NULL,'confirmacao',NULL,'');
+    RAISE EXCEPTION 'staff-link:non-admin-recorded-dp-event';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
+    IF failure NOT LIKE '%import:dp-staff-capability-required%' THEN RAISE; END IF;
+  END;
+  PERFORM set_config('app.dp_import_allowed','true',true);
+  IF (SELECT count(*) FROM public.import_batches_list())<>2 THEN
+    RAISE EXCEPTION 'staff-link:admin-cannot-see-dp-batch';
+  END IF;
+  detail_result := public.import_batch_detail(dp_batch);
+  IF jsonb_array_length(detail_result->'rows')<>1 THEN
+    RAISE EXCEPTION 'staff-link:admin-dp-detail-failed';
+  END IF;
+  PERFORM public.record_import_event(dp_batch,NULL,'confirmacao',NULL,'Conferência administrativa');
+
   IF NOT pg_catalog.has_function_privilege('authenticated',
        'public.record_school_staff_person_link(text,text,text,boolean,date,text)','EXECUTE')
      OR pg_catalog.has_function_privilege('anon',
