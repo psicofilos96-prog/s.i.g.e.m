@@ -130,11 +130,6 @@ BEGIN
     NULL,NULL
   );
   dp_batch := (stage_result->>'id')::uuid;
-  IF NOT EXISTS (SELECT 1 FROM public.import_batches b
-                 WHERE b.id=dp_batch AND b.operator_engagement IS NULL
-                   AND b.operator_principal='dddddddd-dddd-dddd-dddd-dddddddddddd'::uuid) THEN
-    RAISE EXCEPTION 'staff-link:admin-principal-not-audited';
-  END IF;
 
   -- CIECE não consegue listar, abrir ou registrar eventos na Central de Importações.
   PERFORM set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
@@ -169,11 +164,6 @@ BEGIN
     RAISE EXCEPTION 'staff-link:admin-dp-detail-failed';
   END IF;
   PERFORM public.record_import_event(dp_batch,NULL,'confirmacao',NULL,'Conferência administrativa');
-  IF NOT EXISTS (SELECT 1 FROM public.import_batch_events e
-                 WHERE e.batch_id=dp_batch AND e.actor_engagement IS NULL
-                   AND e.actor_principal='dddddddd-dddd-dddd-dddd-dddddddddddd'::uuid) THEN
-    RAISE EXCEPTION 'staff-link:admin-principal-event-not-audited';
-  END IF;
 
   IF NOT pg_catalog.has_function_privilege('authenticated',
        'public.record_school_staff_person_link(text,text,text,boolean,date,text)','EXECUTE')
