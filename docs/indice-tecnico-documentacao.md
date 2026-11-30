@@ -16,7 +16,6 @@ Documentos: 353. Sem classe: 2. Com referência quebrada: 0.
 
 **Pendências declaradas:**
 - `contratos-de-banco-vigentes-ndb3.md`: PROVAS_SQL_PENDENTES
-- `dp-externo-arquitetura.md`: DEPENDE_DECISAO
 - `mapa-contratos-db-ndb2.md`: INTERACTIVE_BROWSER_VALIDATION_PENDING
 - `security-definer-function-inventory.md`: INTERACTIVE_BROWSER_VALIDATION_PENDING
 
@@ -234,7 +233,6 @@ Documentos: 353. Sem classe: 2. Com referência quebrada: 0.
 - `listas-paginacao-npag1.md`: INTERACTIVE_BROWSER_VALIDATION_PENDING
 - `matriz-completude-produto-sigem.md`: DEPENDE_DECISAO, DEPENDE_DADO, TEMPLATE_INSTITUCIONAL_PENDENTE, ASSIGNMENT_PENDING, HOMOLOGACAO, INTERACTIVE_BROWSER_VALIDATION_PENDING
 - `matriz-rastreabilidade.md`: DEPENDE_DECISAO, TEMPLATE_INSTITUCIONAL_PENDENTE, ASSIGNMENT_PENDING, INTERACTIVE_BROWSER_VALIDATION_PENDING
-- `modulos-apoio-produto.md`: DEPENDE_DECISAO, ASSIGNMENT_PENDING, INTERACTIVE_BROWSER_VALIDATION_PENDING
 - `op-direcao-produto.md`: DEPENDE_DECISAO, ASSIGNMENT_PENDING, INTERACTIVE_BROWSER_VALIDATION_PENDING
 - `performance-escala-sigem.md`: INTERACTIVE_BROWSER_VALIDATION_PENDING
 - `recuperacao-erros-nobs4.md`: INTERACTIVE_BROWSER_VALIDATION_PENDING
