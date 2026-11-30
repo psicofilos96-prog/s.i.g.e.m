@@ -5,8 +5,13 @@
 INSERT INTO public.sigem_capability_catalog(capability_id,origin)
 VALUES ('vincular-servidor-a-unidade','decisao-do-proprietario-2026-11-30')
 ON CONFLICT (capability_id) DO NOTHING;
+INSERT INTO public.sigem_capability_catalog(capability_id,origin)
+VALUES ('gerir-importacao-de-servidores-dp','decisao-do-proprietario-2026-11-30')
+ON CONFLICT (capability_id) DO NOTHING;
 INSERT INTO public.sigem_master_reserved_capabilities(capability_id,origin,decided_on)
-VALUES ('vincular-servidor-a-unidade','decisao-do-proprietario',DATE '2026-11-30')
+VALUES
+ ('vincular-servidor-a-unidade','decisao-do-proprietario',DATE '2026-11-30'),
+ ('gerir-importacao-de-servidores-dp','decisao-do-proprietario',DATE '2026-11-30')
 ON CONFLICT (capability_id) DO NOTHING;
 
 DO $migration$
@@ -47,23 +52,21 @@ BEGIN
   FROM public.capability_policy_rules r
   WHERE r.policy_id=base_policy
     AND r.engagement_kind_id<>'rh-profissionais-da-rede'
-    AND NOT (
-      r.engagement_kind_id IN ('ciece-estatistica','ciece-auditoria-coordenacao')
-      AND r.capability_id='gerir-importacao-de-dados'
-    );
+;
   GET DIAGNOSTICS copied_count=ROW_COUNT;
 
   INSERT INTO public.capability_policy_rules(policy_id,engagement_kind_id,capability_id,scope_dimensions)
   VALUES
     (new_policy,'administrador-geral-do-sigem','gerir-importacao-de-dados',ARRAY['network']::text[]),
     (new_policy,'administrador-geral-do-sigem','vincular-servidor-a-unidade',ARRAY['network']::text[]),
+    (new_policy,'administrador-geral-do-sigem','gerir-importacao-de-servidores-dp',ARRAY['network']::text[]),
     (new_policy,'secretaria-escolar','vincular-servidor-a-unidade',ARRAY['school']::text[]),
     (new_policy,'ciece-estatistica','localizar-servidor-por-identificador',ARRAY['network']::text[]),
     (new_policy,'ciece-estatistica','vincular-servidor-a-unidade',ARRAY['network']::text[]),
     (new_policy,'ciece-auditoria-coordenacao','localizar-servidor-por-identificador',ARRAY['network']::text[]),
     (new_policy,'ciece-auditoria-coordenacao','vincular-servidor-a-unidade',ARRAY['network']::text[]);
   GET DIAGNOSTICS added_count=ROW_COUNT;
-  IF added_count<>7 THEN RAISE EXCEPTION 'staff-link:policy-v9-rule-count'; END IF;
+  IF added_count<>8 THEN RAISE EXCEPTION 'staff-link:policy-v9-rule-count'; END IF;
   IF (SELECT count(*) FROM public.capability_policy_rules WHERE policy_id=new_policy)<>copied_count+added_count THEN
     RAISE EXCEPTION 'staff-link:policy-v9-copy-count';
   END IF;
