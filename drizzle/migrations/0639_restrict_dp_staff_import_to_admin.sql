@@ -3,7 +3,7 @@
 
 CREATE OR REPLACE FUNCTION public.assert_dp_staff_import_authority(_adapter_id text)
 RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' AS $
 BEGIN
   IF _adapter_id='dp-quadro-funcional'
      AND NOT public.has_network_capability('gerir-importacao-de-servidores-dp') THEN
