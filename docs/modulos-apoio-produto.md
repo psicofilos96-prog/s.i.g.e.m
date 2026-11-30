@@ -1,6 +1,11 @@
 # Módulos de apoio — produto
 
 ## Situação atual
+- Classe: **Referência vigente**. Registra o estado atual dos domínios de apoio.
+- Atualização: decisão do proprietário de 2026-11-30; DP é fonte externa, sem módulo interno.
+
+
+## Situação atual
 
 | Domínio | Estado |
 |---|---|
