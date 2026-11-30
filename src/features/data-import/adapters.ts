@@ -165,8 +165,8 @@ export const IMPORT_ADAPTERS: readonly ImportAdapter[] = [
   resultadoAvaliacao,
   missing("educacenso-matricula", "Educacenso — arquivo de migração"),
   missing("gpe", "GPE — integração sem contrato, nenhum arquivo aguardado (EXTERNAL_INTEGRATION_UNDEFINED · NO_ACTIVE_CONTRACT)"),
-  // DP_FILE_CONTRACT_PENDING — BLOCKED_BY_SOURCE_FILE: o DP externo é a autoridade funcional e o SIGEM não administra vida funcional;
-  // sem a planilha real nenhuma coluna é presumida, e ausência de pessoa nunca significa desligamento (snapshot × delta indefinido).
+  // O DP externo permanece autoridade da origem funcional; o SIGEM registra snapshots com proveniência.
+  // Ausência em uma planilha nunca significa desligamento; lotação textual não é convertida em vínculo escolar automaticamente.
   dpStaffWorkbook,
 ];
 export const adapterById = (id: string) => IMPORT_ADAPTERS.find((a) => a.id === id) ?? null;
