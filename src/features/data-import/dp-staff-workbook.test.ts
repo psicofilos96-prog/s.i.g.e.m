@@ -76,8 +76,21 @@ describe("adaptador XLSX da planilha DP", () => {
     expect(JSON.stringify(result)).not.toContain("52998224725");
   });
 
-  it("preserva matrícula alfanumérica em vez de reduzi-la aos dígitos", () => {
+  it("preserva matrícula alfanumérica no staging e na chave de identidade", async () => {
+    const rows = await parseDpStaffWorkbookAsync(await workbookBuffer([
+      sourceRow({ "Matrícula": "SM-MT/001-A" }),
+    ]));
+    const [parsed] = dpStaffRowsToParsed(rows);
     expect(normalizeDpRegistration("SM-MT/001-A")).toBe("SM-MT/001-A");
     expect(normalizeDpRegistration("61.725-3")).toBe("617253");
+    expect(parsed?.raw["matricula_norm"]).toBe("SM-MT/001-A");
+  });
+
+  it("não sugere correção automática de DV sem nascimento e PIS coincidentes", async () => {
+    const result = await analyzeDpStaffWorkbook(await workbookBuffer([
+      sourceRow({ "Matrícula": "100-1", "CPF": "529.982.247-25", "Nome": "Fulana Sintética" }),
+      sourceRow({ "Matrícula": "200-2", "CPF": "529.982.247-26", "Nome": "FULANA SINTÉTICA", "PIS": "11111111111" }),
+    ]));
+    expect(result.automaticDvCorrectionCandidates).toBe(0);
   });
 });
