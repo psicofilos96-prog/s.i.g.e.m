@@ -1,0 +1,80 @@
+CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE service_role NOLOGIN;
+
+CREATE SCHEMA auth;
+CREATE SCHEMA extensions;
+CREATE EXTENSION pgcrypto WITH SCHEMA extensions;
+
+CREATE TABLE public.institutional_schools (id text PRIMARY KEY);
+CREATE TABLE public.institutional_persons (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ display_name text NOT NULL,
+ actor_nature text NOT NULL
+);
+CREATE TABLE public.institutional_person_identifiers (
+ person_id uuid NOT NULL REFERENCES public.institutional_persons(id),
+ identifier_kind text NOT NULL,
+ value text NOT NULL,
+ UNIQUE(identifier_kind,value)
+);
+CREATE TABLE public.institutional_engagements (id uuid PRIMARY KEY);
+CREATE TABLE public.capability_policies (id uuid PRIMARY KEY);
+CREATE TABLE public.exact_lookup_events (
+ user_id uuid NOT NULL,purpose text NOT NULL,school_id text,identifier_kind text NOT NULL,outcome text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.professional_functional_links (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), logical_id uuid NOT NULL, person_id uuid NOT NULL,
+ functional_registration text
+);
+
+INSERT INTO public.institutional_schools(id) VALUES ('school-1'),('school-2');
+INSERT INTO public.institutional_engagements(id) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+INSERT INTO public.capability_policies(id) VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+$$;
+CREATE FUNCTION public.s_current_person() RETURNS uuid LANGUAGE sql STABLE AS $$
+ SELECT nullif(current_setting('app.person_id',true),'')::uuid
+$$;
+CREATE FUNCTION public.forbid_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'append-only'; END
+$$;
+CREATE FUNCTION public.has_school_capability(_capability text,_school text) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+ SELECT current_setting('app.school_allowed',true)='true'
+   AND _school='school-1'
+   AND _capability IN ('manter-lotacao-da-escola','localizar-servidor-por-identificador','consultar-quadro-profissional-da-escola')
+$$;
+CREATE FUNCTION public.has_network_capability(_capability text) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+ SELECT current_setting('app.network_allowed',true)='true' AND _capability='gerir-importacao-de-dados'
+$$;
+CREATE FUNCTION public.effective_scope_capabilities(_on date DEFAULT current_date)
+RETURNS TABLE(
+ engagement_id uuid,policy_id uuid,policy_version integer,capability_id text,scope_level text,school_id text
+)
+LANGUAGE sql STABLE AS $$
+ SELECT 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid,
+        'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid,1,
+        x.capability_id,x.scope_level,x.school_id
+ FROM (VALUES
+   ('manter-lotacao-da-escola','escola','school-1'),
+   ('gerir-importacao-de-dados','rede',NULL::text)
+ ) x(capability_id,scope_level,school_id)
+ WHERE (x.scope_level='escola' AND current_setting('app.school_allowed',true)='true')
+    OR (x.scope_level='rede' AND current_setting('app.network_allowed',true)='true')
+$$;
+CREATE FUNCTION public.s_lookup_guard(_purpose text,_school text,_kind text) RETURNS void
+LANGUAGE plpgsql AS $$ BEGIN RETURN; END $$;
+CREATE FUNCTION public.technical_cpf_valid(_cpf text) RETURNS boolean
+LANGUAGE sql IMMUTABLE AS $$ SELECT _cpf='52998224725' $$;
+CREATE FUNCTION public.technical_cpf_hmac(_cpf text) RETURNS text
+LANGUAGE sql IMMUTABLE AS $$ SELECT encode(extensions.digest('sigem-test:'||_cpf,'sha256'),'hex') $$;
+
+GRANT USAGE ON SCHEMA auth TO authenticated;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.s_current_person() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.has_school_capability(text,text),public.has_network_capability(text) TO authenticated;
