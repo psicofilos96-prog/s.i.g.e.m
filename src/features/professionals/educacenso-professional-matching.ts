@@ -32,6 +32,17 @@ export type ReconciliationIssue = { locator: string; code: string; ref?: string 
 const clean = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
 const digits = (v: string | null | undefined) => (v ? v.replace(/\D/g, "") : "");
 
+/** Comparação nominal sem diferenças meramente ortográficas de caixa, acento ou pontuação. */
+export function normalizeProfessionalName(value: string | null | undefined): string {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/[^\p{Letter}\p{Number}]+/gu, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
 export const validCpf = isValidCpf;
 
 export function stageProfessionals(input: {
@@ -76,6 +87,14 @@ export function stageProfessionals(input: {
   }
   let homonyms = 0;
   for (const set of nameFp.values()) if (set.size > 1) homonyms += set.size;
+  for (const [fp, names] of namesByFingerprint) {
+    if (names.size > 1) {
+      const person = persons.get(fp);
+      for (const locator of person?.links.flatMap((link) => link.locators) ?? []) {
+        issues.push({ locator, code: "nome-divergente-na-mesma-identidade", ref: fp.slice(0, 12) });
+      }
+    }
+  }
   const list = [...persons.values()];
   for (const p of list) if (!p.personId) issues.push({ locator: p.links[0]?.locators[0] ?? "?", code: "pessoa-nao-cadastrada", ref: p.personKey.slice(0, 12) });
   return {
