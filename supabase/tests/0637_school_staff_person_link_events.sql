@@ -62,15 +62,6 @@ BEGIN
   IF (SELECT count(*) FROM public.school_staff_person_link_events) <> 3 THEN
     RAISE EXCEPTION 'staff-link:unexpected-event-count';
   END IF;
-  IF EXISTS (SELECT 1 FROM public.institutional_person_identifiers WHERE value='52998224725') THEN
-    RAISE EXCEPTION 'staff-link:cpf-stored-in-plaintext';
-  END IF;
-  IF (SELECT count(*) FROM public.institutional_person_identifiers WHERE identifier_kind='cpf-hmac') <> 1 THEN
-    RAISE EXCEPTION 'staff-link:hmac-identity-not-reused';
-  END IF;
-  IF (SELECT count(*) FROM public.professional_functional_links) <> 0 THEN
-    RAISE EXCEPTION 'staff-link:school-association-mutated-functional-links';
-  END IF;
   IF NOT pg_catalog.has_function_privilege('authenticated',
        'public.record_school_staff_person_link(text,text,text,boolean,date,text)','EXECUTE')
      OR pg_catalog.has_function_privilege('anon',
@@ -105,6 +96,22 @@ BEGIN
   END;
 END
 $dp$;
+
+DO $audit$
+BEGIN
+  -- Estas verificações são de auditoria estrutural; não concedemos leitura direta
+  -- de identificadores civis ao papel authenticated.
+  IF EXISTS (SELECT 1 FROM public.institutional_person_identifiers WHERE value='52998224725') THEN
+    RAISE EXCEPTION 'staff-link:cpf-stored-in-plaintext';
+  END IF;
+  IF (SELECT count(*) FROM public.institutional_person_identifiers WHERE identifier_kind='cpf-hmac') <> 1 THEN
+    RAISE EXCEPTION 'staff-link:hmac-identity-not-reused';
+  END IF;
+  IF (SELECT count(*) FROM public.professional_functional_links) <> 0 THEN
+    RAISE EXCEPTION 'staff-link:school-association-mutated-functional-links';
+  END IF;
+END
+$audit$;
 
 DO $policy$
 DECLARE current_policy uuid; current_version integer; origin text;
