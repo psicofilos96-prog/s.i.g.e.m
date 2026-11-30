@@ -51,12 +51,12 @@ export function normalizeDpName(value: string | null | undefined): string {
     .toLocaleLowerCase("pt-BR").replace(/[^\p{Letter}\p{Number}]+/gu, " ").trim().replace(/\s+/g, " ");
 }
 
-export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<DpStaffRow[]> {
+const cellText = (cell: ExcelJS.Cell): string | null => cell.text?.trim() || text(cell.value);\n\nexport async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<DpStaffRow[]> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
   const sheet = workbook.getWorksheet(DP_SHEET);
   if (!sheet) throw new Error(`A planilha deve conter a aba "${DP_SHEET}".`);
-  const headers = DP_HEADERS.map((_, i) => text(sheet.getRow(1).getCell(i + 1).value));
+  const headers = DP_HEADERS.map((_, i) => cellText(sheet.getRow(1).getCell(i + 1)));
   const missing = DP_HEADERS.filter((h) => !headers.includes(h));
   if (missing.length) throw new Error(`Leiaute DP incompatível. Colunas ausentes: ${missing.join(", ")}.`);
   const index = new Map(headers.map((h, i) => [h!, i + 1]));
@@ -65,7 +65,7 @@ export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<Dp
   for (let n = 2; n <= sheet.rowCount; n++) {
     const row = sheet.getRow(n);
     const raw: Record<string, string | null> = {};
-    for (const h of DP_HEADERS) raw[h] = text(row.getCell(index.get(h)!).value);
+    for (const h of DP_HEADERS) raw[h] = cellText(row.getCell(index.get(h)!));
     if (Object.values(raw).every((v) => !v)) continue;
     const matricula = raw["Matrícula"]?.trim() ?? "";
     const nome = raw["Nome"]?.trim() ?? "";
