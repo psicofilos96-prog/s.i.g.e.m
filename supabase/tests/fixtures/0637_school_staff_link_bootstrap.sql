@@ -90,6 +90,31 @@ VALUES
  ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','rh-profissionais-da-rede','manter-registro-funcional',ARRAY['network']::text[]),
  ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','ciece-estatistica','gerir-importacao-de-dados',ARRAY['network']::text[]);
 
+CREATE TABLE public.import_technical_adoptions (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),source_sha256 text NOT NULL,executed_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.import_batches (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),adapter_id text NOT NULL,adapter_version integer NOT NULL,
+ source_name text NOT NULL,source_sha256 text NOT NULL,staged_sha256 text NOT NULL,row_count integer NOT NULL,
+ reprocesses_id uuid,source_ref text,operator uuid NOT NULL,operator_person text,operator_engagement uuid,
+ received_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.import_batch_rows (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),batch_id uuid NOT NULL REFERENCES public.import_batches(id),
+ line_ref text NOT NULL,raw jsonb NOT NULL,normalized jsonb,identity_key text,outcome text,reasons text[] NOT NULL DEFAULT '{}'
+);
+CREATE TABLE public.import_batch_events (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),batch_id uuid NOT NULL REFERENCES public.import_batches(id),
+ row_id uuid,kind text NOT NULL,canonical_ref text,detail text,actor uuid NOT NULL,actor_engagement uuid,
+ recorded_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE FUNCTION public.current_person_id() RETURNS text LANGUAGE sql STABLE AS $
+ SELECT current_setting('app.person_id',true)
+$;
+CREATE FUNCTION public.import_grant() RETURNS uuid LANGUAGE sql STABLE AS $
+ SELECT 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid
+$;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
