@@ -97,7 +97,8 @@ export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<Dp
   const sheet = workbook.getWorksheet(DP_SHEET);
   if (!sheet) throw new Error(`A planilha deve conter a aba "${DP_SHEET}".`);
   const headers = DP_HEADERS.map((_, i) => cellText(sheet.getRow(1).getCell(i + 1)));
-  if (new Set(headers).size !== headers.length) throw new Error("Leiaute DP incompatível. Há cabeçalhos duplicados.");
+  const nonEmptyHeaders = headers.filter(Boolean);
+  if (new Set(nonEmptyHeaders).size !== nonEmptyHeaders.length) throw new Error("Leiaute DP incompatível. Há cabeçalhos duplicados.");
   const missing = DP_HEADERS.filter((h) => !headers.includes(h));
   if (missing.length) throw new Error(`Leiaute DP incompatível. Colunas ausentes: ${missing.join(", ")}.`);
   const index = new Map(headers.map((h, i) => [h!, i + 1]));
