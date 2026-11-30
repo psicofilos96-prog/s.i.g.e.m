@@ -4460,6 +4460,13 @@
       "when": 1795797900000,
       "tag": "0636_docserv_school_test_staff_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 637,
+      "version": "7",
+      "when": 1796040000000,
+      "tag": "0637_school_staff_registration_cpf",
+      "breakpoints": true
     }
   ]
 }

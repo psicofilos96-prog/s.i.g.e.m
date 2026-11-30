@@ -28,6 +28,7 @@ export const NAV_REQUIRED_CAPABILITY: Readonly<Record<string, readonly string[]>
   "/acompanhamento-planejamento": ["revisar-trabalho-docente"],
   "/alunos": ["consultar-identidade-cadastral-do-estudante", "consultar-matricula-e-movimentacao", "cadastrar-estudante-na-rede"],
   "/turmas": ["consultar-organizacao-da-oferta"],
+  "/profissionais/novo": ["localizar-servidor-por-identificador", "manter-lotacao-da-escola"],
   "/profissionais": ["consultar-registro-funcional", "consultar-quadro-profissional-da-escola", "consultar-quadro-profissional-da-rede"],
   "/departamento-pessoal": ["consultar-registro-funcional", "manter-registro-funcional"],
   "/unidades": ["manter-cadastro-unidade-escolar"],
