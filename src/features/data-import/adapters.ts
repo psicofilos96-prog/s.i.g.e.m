@@ -5,6 +5,7 @@
  * - gpe: EXTERNAL_INTEGRATION_UNDEFINED — integração histórica sem contrato nem arquivo prometido; mantida só por compatibilidade.
  */
 import { normText, type ImportAdapter, type ParsedRow } from "./import-engine";
+import { parseDpStaffWorkbookAsync, dpStaffRowsToParsed } from "./dp-staff-workbook";
 
 const censoEscolas: ImportAdapter = {
   id: "censo-matriz-escolas",
@@ -105,6 +106,45 @@ const resultadoAvaliacao: ImportAdapter = {
   },
 };
 
+
+/**
+ * DP externo — snapshot de vínculos funcionais. O arquivo é lido como XLSX real.
+ * Esta etapa recebe e confere o leiaute; não cria pessoa, vínculo, lotação ou permissão.
+ * Identificadores civis em claro nunca são persistidos no staging genérico.
+ */
+const dpStaffWorkbook: ImportAdapter = {
+  id: "dp-quadro-funcional",
+  version: 2,
+  label: "DP externo — planilha de servidores (aba Servidores)",
+  layoutStatus: "disponivel",
+  layoutSource: "servidores-todos-2026-11-30.xlsx (leiaute conferido; arquivo pessoal não versionado)",
+  accepts: ".xlsx",
+  comparedFields: ["nome_norm", "cargo", "funcao", "lotacao", "vinculo"],
+  parse() { throw new Error("Este formato exige arquivo Excel (.xlsx), não texto."); },
+  async parseFile(buffer) {
+    return dpStaffRowsToParsed(await parseDpStaffWorkbookAsync(buffer));
+  },
+  normalize(row) {
+    const matricula = normText(row.raw["matricula_norm"])?.replace(/\\D/g, "") ?? null;
+    const nome = normText(row.raw["nome"]);
+    const problems: string[] = [];
+    if (!matricula) problems.push("Matrícula ausente ou inválida.");
+    if (!nome) problems.push("Nome ausente.");
+    const cpfStatus = normText(row.raw["cpf_status"]);
+    if (cpfStatus === "invalido") problems.push("CPF inválido pelo módulo 11; matrícula preservada para conferência da identidade.");
+    return {
+      identityKey: matricula ? `matricula:${matricula}` : null,
+      values: {
+        matricula, nome, nome_norm: normText(row.raw["nome_norm"]), categoria: normText(row.raw["categoria"]),
+        qp_mec: normText(row.raw["qp_mec"]), cargo: normText(row.raw["cargo"]), funcao: normText(row.raw["funcao"]),
+        lotacao: normText(row.raw["lotacao"]), vinculo: normText(row.raw["vinculo"]),
+        admissao: normText(row.raw["admissao"]), nascimento: normText(row.raw["nascimento"]), cpf_status: cpfStatus,
+      },
+      problems,
+    };
+  },
+};
+
 const missing = (id: string, label: string): ImportAdapter => ({
   id, version: 1, label, layoutStatus: "leiaute-ausente", layoutSource: null, accepts: "", comparedFields: [],
   parse() { throw new Error(`O leiaute oficial de "${label}" não está disponível no SIGEM; nenhuma coluna é presumida.`); },
@@ -118,6 +158,6 @@ export const IMPORT_ADAPTERS: readonly ImportAdapter[] = [
   missing("gpe", "GPE — integração sem contrato, nenhum arquivo aguardado (EXTERNAL_INTEGRATION_UNDEFINED · NO_ACTIVE_CONTRACT)"),
   // DP_FILE_CONTRACT_PENDING — BLOCKED_BY_SOURCE_FILE: o DP externo é a autoridade funcional e o SIGEM não administra vida funcional;
   // sem a planilha real nenhuma coluna é presumida, e ausência de pessoa nunca significa desligamento (snapshot × delta indefinido).
-  missing("dp-quadro-funcional", "Planilha oficial do DP externo (DP_FILE_CONTRACT_PENDING)"),
+  dpStaffWorkbook,
 ];
 export const adapterById = (id: string) => IMPORT_ADAPTERS.find((a) => a.id === id) ?? null;
