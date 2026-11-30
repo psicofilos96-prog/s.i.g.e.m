@@ -7,17 +7,22 @@ SELECT set_config('app.school_allowed','true',true);
 SELECT set_config('app.network_allowed','false',true);
 
 DO $test$
-DECLARE first_event record; repeated_event record; removed_event record; network_event record; failure text;
+DECLARE
+  first_event record; repeated_event record; removed_event record;
+  school_principal_event record; network_event record; lookup_result record; failure text;
   generic_batch uuid; dp_batch uuid; stage_result jsonb; detail_result jsonb;
 BEGIN
   IF to_regclass('public.school_staff_registration_requests') IS NOT NULL
      OR to_regprocedure('public.request_school_staff_registration(text,text,text)') IS NOT NULL THEN
     RAISE EXCEPTION 'staff-link:legacy-dp-approval-flow-still-exists';
   END IF;
+
+  -- Secretaria com atuação individual associa sua própria unidade.
   SELECT * INTO first_event FROM public.record_school_staff_person_link(
     'school-1','529.982.247-25','Maria Exemplo',true,current_date,NULL
   );
-  IF first_event.person_reused OR NOT first_event.link_active OR first_event.link_version<>1 THEN
+  IF first_event.person_reused OR NOT first_event.link_active OR first_event.link_version<>1
+     OR first_event.authorizing_engagement_id IS DISTINCT FROM 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid THEN
     RAISE EXCEPTION 'staff-link:first-association-invalid';
   END IF;
   SELECT * INTO repeated_event FROM public.record_school_staff_person_link(
@@ -33,30 +38,57 @@ BEGIN
   IF removed_event.link_active OR removed_event.link_version<>2 THEN
     RAISE EXCEPTION 'staff-link:append-only-ending-invalid';
   END IF;
+
+  -- Secretaria também pode operar como principal setorial limitado à própria escola.
+  PERFORM set_config('app.person_id','',true);
+  PERFORM set_config('app.principal_id','eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',true);
   PERFORM set_config('app.school_allowed','false',true);
-  PERFORM set_config('app.network_allowed','true',true);
+  PERFORM set_config('app.network_allowed','false',true);
+  SELECT * INTO school_principal_event FROM public.record_school_staff_person_link(
+    'school-1','529.982.247-25','',true,current_date,NULL
+  );
+  IF school_principal_event.link_version<>3
+     OR school_principal_event.authorizing_principal_id IS DISTINCT FROM 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'::uuid
+     OR school_principal_event.authorizing_sector_rules_version<>8 THEN
+    RAISE EXCEPTION 'staff-link:school-principal-audit-failed';
+  END IF;
+
+  -- CIECE opera como principal de rede, sem pessoa funcional vinculada.
+  PERFORM set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
   SELECT * INTO network_event FROM public.record_school_staff_person_link(
     'school-2','529.982.247-25','',true,current_date,NULL
   );
-  IF NOT network_event.link_active OR network_event.person_id IS DISTINCT FROM first_event.person_id THEN
+  IF NOT network_event.link_active OR network_event.person_id IS DISTINCT FROM first_event.person_id
+     OR network_event.authorizing_principal_id IS DISTINCT FROM 'cccccccc-cccc-cccc-cccc-cccccccccccc'::uuid
+     OR network_event.authorizing_sector_rules_version<>8
+     OR network_event.authorizing_engagement_id IS NOT NULL THEN
     RAISE EXCEPTION 'staff-link:network-ciece-scope-failed';
   END IF;
-  PERFORM set_config('app.network_allowed','false',true);
+  SELECT * INTO lookup_result FROM public.locate_professional_exact(
+    'school-2','cpf','529.982.247-25'
+  );
+  IF lookup_result.outcome<>'encontrado' OR lookup_result.person_id IS DISTINCT FROM first_event.person_id THEN
+    RAISE EXCEPTION 'staff-link:ciece-network-lookup-failed';
+  END IF;
+
+  -- Secretaria não consegue usar o principal de uma escola para vincular outra.
+  PERFORM set_config('app.principal_id','eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',true);
   BEGIN
     PERFORM * FROM public.record_school_staff_person_link(
       'school-2','529.982.247-25','',true,current_date,NULL
     );
-    RAISE EXCEPTION 'staff-link:unauthorized-write-was-accepted';
+    RAISE EXCEPTION 'staff-link:school-principal-cross-school-write-accepted';
   EXCEPTION WHEN OTHERS THEN
-    GET STACKED DIAGNOSTICS failure = MESSAGE_TEXT;
+    GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
     IF failure NOT LIKE '%staff:capability-missing%' THEN RAISE; END IF;
   END;
-  PERFORM set_config('app.network_allowed','true',true);
-  IF (SELECT count(*) FROM public.school_staff_person_link_events)<>3 THEN
+
+  IF (SELECT count(*) FROM public.school_staff_person_link_events)<>4 THEN
     RAISE EXCEPTION 'staff-link:unexpected-event-count';
   END IF;
-  -- CIECE conserva importação genérica, mas a planilha de servidores é exclusiva da Administração.
-  PERFORM set_config('app.dp_import_allowed','false',true);
+
+  -- CIECE conserva importação genérica, mas a planilha DP é exclusiva da Administração.
+  PERFORM set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
   stage_result := public.stage_import_batch(
     'resultado-avaliacao-institucional',1,'avaliacao.csv',repeat('a',64),
     '[{"line_ref":"1","raw":{},"normalized":{},"identity_key":"estudante:1","outcome":"valida","reasons":[]}]'::jsonb,
@@ -77,19 +109,18 @@ BEGIN
   IF (SELECT count(*) FROM public.import_batches_list())<>1 THEN
     RAISE EXCEPTION 'staff-link:dp-batch-visible-without-exclusive-capability';
   END IF;
-  BEGIN
-    PERFORM public.import_batch_detail('ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid);
-    -- A consulta a um ID inexistente também deve falhar sem revelar dados DP.
-  EXCEPTION WHEN OTHERS THEN NULL;
-  END;
-  PERFORM set_config('app.dp_import_allowed','true',true);
+
+  -- A Administração Geral recebe a capacidade específica e pode carregar/consultar o arquivo.
+  PERFORM set_config('app.principal_id','dddddddd-dddd-dddd-dddd-dddddddddddd',true);
   stage_result := public.stage_import_batch(
     'dp-quadro-funcional',2,'servidores.xlsx',repeat('b',64),
     '[{"line_ref":"1","raw":{},"normalized":{},"identity_key":"matricula:1","outcome":"valida","reasons":[]}]'::jsonb,
     NULL,NULL
   );
   dp_batch := (stage_result->>'id')::uuid;
-  PERFORM set_config('app.dp_import_allowed','false',true);
+
+  -- CIECE e outros importadores genéricos não podem ver nem registrar eventos no lote DP.
+  PERFORM set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
   IF (SELECT count(*) FROM public.import_batches_list())<>1 THEN
     RAISE EXCEPTION 'staff-link:dp-batch-leaked-to-general-import-user';
   END IF;
@@ -107,7 +138,8 @@ BEGIN
     GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
     IF failure NOT LIKE '%import:dp-staff-capability-required%' THEN RAISE; END IF;
   END;
-  PERFORM set_config('app.dp_import_allowed','true',true);
+
+  PERFORM set_config('app.principal_id','dddddddd-dddd-dddd-dddd-dddddddddddd',true);
   IF (SELECT count(*) FROM public.import_batches_list())<>2 THEN
     RAISE EXCEPTION 'staff-link:admin-cannot-see-dp-batch';
   END IF;
@@ -268,8 +300,7 @@ $policy$;
 DO $dp_import$
 DECLARE failure text;
 BEGIN
-  PERFORM set_config('app.network_allowed','true',true);
-  PERFORM set_config('app.dp_import_allowed','false',true);
+  PERFORM set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
   BEGIN
     PERFORM public.assert_dp_staff_import_authority('dp-quadro-funcional');
     RAISE EXCEPTION 'staff-link:non-admin-dp-import-was-accepted';
@@ -278,7 +309,7 @@ BEGIN
     IF failure NOT LIKE '%import:dp-staff-capability-required%' THEN RAISE; END IF;
   END;
   PERFORM public.assert_dp_staff_import_authority('resultado-avaliacao-institucional');
-  PERFORM set_config('app.dp_import_allowed','true',true);
+  PERFORM set_config('app.principal_id','dddddddd-dddd-dddd-dddd-dddddddddddd',true);
   PERFORM public.assert_dp_staff_import_authority('dp-quadro-funcional');
 END
 $dp_import$;
