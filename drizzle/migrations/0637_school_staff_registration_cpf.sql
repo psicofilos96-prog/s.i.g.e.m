@@ -129,8 +129,8 @@ DECLARE
   next_version integer := 1;
   person_ids uuid[];
 BEGIN
-  IF auth.uid() IS NULL OR public.s_current_person() IS NULL THEN
-    RAISE EXCEPTION 'session:person-required';
+  IF auth.uid() IS NULL OR (public.s_current_person() IS NULL AND public.current_principal_id(current_date) IS NULL) THEN
+    RAISE EXCEPTION 'session:principal-required';
   END IF;
   IF _active IS NULL THEN RAISE EXCEPTION 'staff:active-required'; END IF;
   IF NOT (
