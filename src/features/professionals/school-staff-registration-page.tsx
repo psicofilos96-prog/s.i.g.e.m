@@ -21,7 +21,7 @@ type LinkResult = {
   display_name: string;
   person_reused: boolean;
   link_version: number;
-  active: boolean;
+  link_active: boolean;
 };
 type SchoolOption = { school_id: string; official_name: string; version_number: number; active: boolean };
 type Rpc = (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
