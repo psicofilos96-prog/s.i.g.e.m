@@ -86,16 +86,16 @@ export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<Dp
     const nome = raw["Nome"]?.trim() ?? "";
     if (!matricula) throw new Error(`Matrícula ausente na linha ${n}.`);
     if (!nome) throw new Error(`Nome ausente na linha ${n}.`);
-    const registrationKey = matricula.replace(/\D/g, "");
+    const registrationKey = normalizeDpRegistration(matricula);
     if (!registrationKey) throw new Error(`Matrícula sem dígitos reconhecíveis na linha ${n}.`);
     if (seenRegistrations.has(registrationKey)) throw new Error(`Matrícula repetida no arquivo na linha ${n}: ${matricula}.`);
     seenRegistrations.add(registrationKey);
     const cpf = raw["CPF"]?.replace(/\D/g, "") ?? null;
     rows.push({
-      matricula, nome, categoria: raw["Categoria"], qpMec: raw["QP/MEC"], cargo: raw["Cargo"],
-      funcao: raw["Função"], lotacao: raw["Lotação"], vinculo: raw["Vínculo"],
-      admissao: dateIso(raw["Admissão"]), nascimento: dateIso(raw["Nascimento"]), cpf,
-      pis: raw["PIS"], raw,
+      matricula, nome, categoria: raw["Categoria"] ?? null, qpMec: raw["QP/MEC"] ?? null, cargo: raw["Cargo"] ?? null,
+      funcao: raw["Função"] ?? null, lotacao: raw["Lotação"] ?? null, vinculo: raw["Vínculo"] ?? null,
+      admissao: dateIso(raw["Admissão"] ?? null), nascimento: dateIso(raw["Nascimento"] ?? null), cpf,
+      pis: raw["PIS"] ?? null, raw,
     });
   }
   if (!rows.length) throw new Error("A aba Servidores não contém registros.");
