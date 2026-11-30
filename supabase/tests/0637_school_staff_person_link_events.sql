@@ -10,7 +10,7 @@ DO $test$
 DECLARE
   first_event record; repeated_event record; removed_event record;
   school_principal_event record; network_event record; lookup_result record; failure text;
-  generic_batch uuid; dp_batch uuid; stage_result jsonb; detail_result jsonb;
+  dp_batch uuid; stage_result jsonb; detail_result jsonb;
 BEGIN
   IF to_regclass('public.school_staff_registration_requests') IS NOT NULL
      OR to_regprocedure('public.request_school_staff_registration(text,text,text)') IS NOT NULL THEN
@@ -54,7 +54,7 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM public.school_staff_person_link_events e
                     WHERE e.id=school_principal_event.event_id
                       AND e.authorizing_principal_id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'::uuid
-                      AND e.authorizing_sector_rules_version=8
+                      AND e.authorizing_sector_rules_version=9
                       AND e.authorizing_engagement_id IS NULL) THEN
     RAISE EXCEPTION 'staff-link:school-principal-audit-failed';
   END IF;
@@ -68,7 +68,7 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM public.school_staff_person_link_events e
                     WHERE e.id=network_event.event_id
                       AND e.authorizing_principal_id='cccccccc-cccc-cccc-cccc-cccccccccccc'::uuid
-                      AND e.authorizing_sector_rules_version=8
+                      AND e.authorizing_sector_rules_version=9
                       AND e.authorizing_engagement_id IS NULL) THEN
     RAISE EXCEPTION 'staff-link:network-ciece-scope-failed';
   END IF;
@@ -91,18 +91,25 @@ BEGIN
     IF failure NOT LIKE '%staff:capability-missing%' THEN RAISE; END IF;
   END;
 
+  -- CIECE tem leitura de rede; usa esse escopo para conferir o ledger completo sob RLS.
+  PERFORM set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
   IF (SELECT count(*) FROM public.school_staff_person_link_events)<>4 THEN
     RAISE EXCEPTION 'staff-link:unexpected-event-count';
   END IF;
 
-  -- CIECE conserva importação genérica, mas a planilha DP é exclusiva da Administração.
+  -- CIECE mantém associação de rede, mas não recebe acesso à Central de Importações.
   PERFORM set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
-  stage_result := public.stage_import_batch(
-    'resultado-avaliacao-institucional',1,'avaliacao.csv',repeat('a',64),
-    '[{"line_ref":"1","raw":{},"normalized":{},"identity_key":"estudante:1","outcome":"valida","reasons":[]}]'::jsonb,
-    NULL,NULL
-  );
-  generic_batch := (stage_result->>'id')::uuid;
+  BEGIN
+    PERFORM public.stage_import_batch(
+      'resultado-avaliacao-institucional',1,'avaliacao.csv',repeat('a',64),
+      '[{"line_ref":"1","raw":{},"normalized":{},"identity_key":"estudante:1","outcome":"valida","reasons":[]}]'::jsonb,
+      NULL,NULL
+    );
+    RAISE EXCEPTION 'staff-link:ciece-staged-generic-import';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
+    IF failure NOT LIKE '%capability:gerir-importacao-de-dados%' THEN RAISE; END IF;
+  END;
   BEGIN
     PERFORM public.stage_import_batch(
       'dp-quadro-funcional',2,'servidores.xlsx',repeat('b',64),
@@ -112,13 +119,10 @@ BEGIN
     RAISE EXCEPTION 'staff-link:non-admin-staged-dp-file';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
-    IF failure NOT LIKE '%import:dp-staff-capability-required%' THEN RAISE; END IF;
+    IF failure NOT LIKE '%capability:gerir-importacao-de-dados%' THEN RAISE; END IF;
   END;
-  IF (SELECT count(*) FROM public.import_batches_list())<>1 THEN
-    RAISE EXCEPTION 'staff-link:dp-batch-visible-without-exclusive-capability';
-  END IF;
 
-  -- A Administração Geral recebe a capacidade específica e pode carregar/consultar o arquivo.
+  -- A Administração Geral, inclusive principal setorial, registra autoria sem pessoa/engagement fictícios.
   PERFORM set_config('app.principal_id','dddddddd-dddd-dddd-dddd-dddddddddddd',true);
   stage_result := public.stage_import_batch(
     'dp-quadro-funcional',2,'servidores.xlsx',repeat('b',64),
@@ -127,28 +131,32 @@ BEGIN
   );
   dp_batch := (stage_result->>'id')::uuid;
 
-  -- CIECE e outros importadores genéricos não podem ver nem registrar eventos no lote DP.
+  -- CIECE não consegue listar, abrir ou registrar eventos na Central de Importações.
   PERFORM set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
-  IF (SELECT count(*) FROM public.import_batches_list())<>1 THEN
-    RAISE EXCEPTION 'staff-link:dp-batch-leaked-to-general-import-user';
-  END IF;
+  BEGIN
+    PERFORM public.import_batches_list();
+    RAISE EXCEPTION 'staff-link:ciece-listed-import-batches';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
+    IF failure NOT LIKE '%capability:gerir-importacao-de-dados%' THEN RAISE; END IF;
+  END;
   BEGIN
     PERFORM public.import_batch_detail(dp_batch);
     RAISE EXCEPTION 'staff-link:non-admin-read-dp-batch';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
-    IF failure NOT LIKE '%import:dp-staff-capability-required%' THEN RAISE; END IF;
+    IF failure NOT LIKE '%capability:gerir-importacao-de-dados%' THEN RAISE; END IF;
   END;
   BEGIN
     PERFORM public.record_import_event(dp_batch,NULL,'confirmacao',NULL,'');
     RAISE EXCEPTION 'staff-link:non-admin-recorded-dp-event';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
-    IF failure NOT LIKE '%import:dp-staff-capability-required%' THEN RAISE; END IF;
+    IF failure NOT LIKE '%capability:gerir-importacao-de-dados%' THEN RAISE; END IF;
   END;
 
   PERFORM set_config('app.principal_id','dddddddd-dddd-dddd-dddd-dddddddddddd',true);
-  IF (SELECT count(*) FROM public.import_batches_list())<>2 THEN
+  IF (SELECT count(*) FROM public.import_batches_list())<>1 THEN
     RAISE EXCEPTION 'staff-link:admin-cannot-see-dp-batch';
   END IF;
   detail_result := public.import_batch_detail(dp_batch);
@@ -219,6 +227,21 @@ $dp$;
 
 DO $audit$
 BEGIN
+  -- Consultas de auditoria feitas como owner do teste; authenticated não recebe SELECT direto nas tabelas.
+  IF NOT EXISTS (SELECT 1 FROM public.import_batches
+                 WHERE adapter_id='dp-quadro-funcional' AND source_sha256=repeat('b',64)
+                   AND operator_engagement IS NULL
+                   AND operator_principal_id='dddddddd-dddd-dddd-dddd-dddddddddddd'
+                   AND operator_person IS NULL) THEN
+    RAISE EXCEPTION 'staff-link:admin-principal-audit-missing';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.import_batch_events e
+                 JOIN public.import_batches b ON b.id=e.batch_id
+                 WHERE b.adapter_id='dp-quadro-funcional' AND b.source_sha256=repeat('b',64)
+                   AND e.kind='confirmacao' AND e.actor_engagement IS NULL
+                   AND e.actor_principal_id='dddddddd-dddd-dddd-dddd-dddddddddddd') THEN
+    RAISE EXCEPTION 'staff-link:admin-principal-event-audit-missing';
+  END IF;
   IF EXISTS (SELECT 1 FROM public.institutional_person_identifiers WHERE value='52998224725') THEN
     RAISE EXCEPTION 'staff-link:cpf-stored-in-plaintext';
   END IF;
@@ -269,10 +292,11 @@ BEGIN
                    AND r.scope_dimensions=ARRAY['network']::text[]) THEN
     RAISE EXCEPTION 'staff-link:administrator-import-capability-missing';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
-                 WHERE r.policy_id=current_policy AND r.engagement_kind_id='ciece-estatistica'
-                   AND r.capability_id='gerir-importacao-de-dados') THEN
-    RAISE EXCEPTION 'staff-link:ciece-general-import-capability-was-removed';
+  IF EXISTS (SELECT 1 FROM public.capability_policy_rules r
+             WHERE r.policy_id=current_policy
+               AND r.engagement_kind_id IN ('ciece-estatistica','ciece-auditoria-coordenacao')
+               AND r.capability_id IN ('gerir-importacao-de-dados','gerir-importacao-de-servidores-dp')) THEN
+    RAISE EXCEPTION 'staff-link:ciece-import-capability-granted';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
                  WHERE r.policy_id=current_policy AND r.engagement_kind_id='administrador-geral-do-sigem'
@@ -302,29 +326,39 @@ BEGIN
                    AND r.policy_id='8a903ea8-7c37-4dc6-9730-7299dad11fc6') THEN
     RAISE EXCEPTION 'staff-link:historical-dp-policy-was-not-preserved';
   END IF;
-  IF public.current_sector_rules_version(current_date)<>8 THEN
-    RAISE EXCEPTION 'staff-link:sector-rules-v8-not-active';
+  IF public.current_sector_rules_version(current_date)<>9 THEN
+    RAISE EXCEPTION 'staff-link:sector-rules-v9-not-active';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
-                 WHERE rules_version=8 AND station_code='ciece'
+                 WHERE rules_version=9 AND station_code='ciece'
                    AND capability_id='localizar-servidor-por-identificador') OR
      NOT EXISTS (SELECT 1 FROM public.sector_station_rules
-                 WHERE rules_version=8 AND station_code='ciece'
+                 WHERE rules_version=9 AND station_code='ciece'
                    AND capability_id='vincular-servidor-a-unidade') THEN
     RAISE EXCEPTION 'staff-link:ciece-sector-network-capabilities-missing';
   END IF;
   IF EXISTS (SELECT 1 FROM public.sector_station_rules
-             WHERE rules_version=8 AND station_code='ciece'
+             WHERE rules_version=9 AND station_code='ciece'
                AND capability_id='gerir-importacao-de-servidores-dp') THEN
     RAISE EXCEPTION 'staff-link:ciece-sector-dp-import-capability-granted';
   END IF;
+  IF EXISTS (SELECT 1 FROM public.sector_station_rules
+             WHERE rules_version=9 AND station_code='ciece'
+               AND capability_id='gerir-importacao-de-dados') THEN
+    RAISE EXCEPTION 'staff-link:ciece-sector-general-import-capability-granted';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
-                 WHERE rules_version=8 AND station_code='administracao_geral'
+                 WHERE rules_version=9 AND station_code='administracao_geral'
+                   AND capability_id='gerir-importacao-de-dados') THEN
+    RAISE EXCEPTION 'staff-link:admin-sector-general-import-capability-missing';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
+                 WHERE rules_version=9 AND station_code='administracao_geral'
                    AND capability_id='gerir-importacao-de-servidores-dp') THEN
     RAISE EXCEPTION 'staff-link:admin-sector-dp-import-capability-missing';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
-                 WHERE rules_version=8 AND station_code='secretaria_escolar'
+                 WHERE rules_version=9 AND station_code='secretaria_escolar'
                    AND capability_id='vincular-servidor-a-unidade') THEN
     RAISE EXCEPTION 'staff-link:school-sector-link-capability-missing';
   END IF;

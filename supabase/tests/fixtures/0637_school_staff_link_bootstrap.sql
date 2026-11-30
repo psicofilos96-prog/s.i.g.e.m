@@ -103,7 +103,8 @@ VALUES
  (7,'ciece','gerir-importacao-de-dados','fixture-v7'),
  (7,'administracao_geral','gerir-importacao-de-dados','fixture-v7'),
  (7,'administracao_geral','localizar-servidor-por-identificador','fixture-v7'),
- (7,'secretaria_escolar','localizar-servidor-por-identificador','fixture-v7');
+ (7,'secretaria_escolar','localizar-servidor-por-identificador','fixture-v7'),
+ (7,'secretaria_escolar','consultar-quadro-profissional-da-escola','fixture-v7');
 
 INSERT INTO public.institutional_engagements(id,engagement_kind_id)
 VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','secretaria-escolar');
@@ -116,8 +117,7 @@ VALUES
  ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','secretaria-escolar','localizar-servidor-por-identificador',ARRAY['school']::text[]),
  ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','secretaria-escolar','manter-lotacao-da-escola',ARRAY['school']::text[]),
  ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','rh-profissionais-da-rede','consultar-registro-funcional',ARRAY['network']::text[]),
- ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','rh-profissionais-da-rede','manter-registro-funcional',ARRAY['network']::text[]),
- ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','ciece-estatistica','gerir-importacao-de-dados',ARRAY['network']::text[]);
+ ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','rh-profissionais-da-rede','manter-registro-funcional',ARRAY['network']::text[]);
 
 CREATE TABLE public.import_technical_adoptions (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),source_sha256 text NOT NULL,executed_at timestamptz NOT NULL DEFAULT now()
@@ -142,7 +142,8 @@ CREATE FUNCTION public.current_person_id() RETURNS text LANGUAGE sql STABLE AS $
  SELECT current_setting('app.person_id',true)
 $fn$;
 CREATE FUNCTION public.import_grant() RETURNS uuid LANGUAGE sql STABLE AS $fn$
- SELECT 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid
+ SELECT CASE WHEN nullif(current_setting('app.principal_id',true),'') IS NOT NULL
+   THEN NULL::uuid ELSE 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid END
 $fn$;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
@@ -151,7 +152,7 @@ CREATE FUNCTION public.s_current_person() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('app.person_id',true),'')::uuid
 $$;
 CREATE FUNCTION public.current_sector_rules_version(_on date DEFAULT current_date) RETURNS integer
-LANGUAGE sql STABLE AS $fn$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
  SELECT max(rules_version) FROM public.sector_station_rule_versions
  WHERE status='homologated' AND valid_from<=_on
 $fn$;
@@ -161,7 +162,7 @@ LANGUAGE sql STABLE AS $fn$
 $fn$;
 CREATE FUNCTION public.sector_station_grants(_on date DEFAULT current_date)
 RETURNS TABLE(principal_id uuid,station_code text,capability_id text,rules_version integer,scope_level text,school_id text)
-LANGUAGE sql STABLE AS $fn$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
  SELECT p.id,p.station_code,r.capability_id,r.rules_version,
    CASE WHEN p.scope_kind='network' THEN 'rede' ELSE 'escola' END,p.school_id
  FROM public.institutional_sector_principals p
@@ -175,7 +176,7 @@ CREATE FUNCTION public.forbid_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN RAISE EXCEPTION 'append-only'; END
 $$;
 CREATE FUNCTION public.has_school_capability(_capability text,_school text) RETURNS boolean
-LANGUAGE sql STABLE AS $fn$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
  SELECT EXISTS (
    SELECT 1 FROM public.sector_station_grants(current_date) g
    WHERE g.capability_id=_capability AND g.scope_level='escola' AND g.school_id=_school
@@ -186,7 +187,7 @@ LANGUAGE sql STABLE AS $fn$
  )
 $fn$;
 CREATE FUNCTION public.has_network_capability(_capability text) RETURNS boolean
-LANGUAGE sql STABLE AS $fn$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
  SELECT EXISTS (
    SELECT 1 FROM public.sector_station_grants(current_date) g
    WHERE g.capability_id=_capability AND g.scope_level='rede'
