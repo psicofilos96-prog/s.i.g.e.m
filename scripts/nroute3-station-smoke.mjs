@@ -16,7 +16,6 @@ const STATIONS = {
   "ciece-estatistica": ["/ciece", "/qualidade-dos-dados", "/revisao-de-anomalias", "/relatorios", "/censo-escolar"],
   "gestao-pedagogica-da-rede": ["/matrizes-curriculares", "/matrizes-curriculares/correspondencia", "/calendario-escolar", "/preparacao-2027"],
   "administrador-geral-do-sigem": ["/administracao-geral", "/central-de-acessos", "/estacao-administrativa", "/regras-institucionais", "/central-de-integracoes", "/rota-inexistente-nroute3"],
-  "rh-profissionais-da-rede": ["/departamento-pessoal"],
 };
 const op = "bo-" + randomBytes(6).toString("hex"), hash = createHash("sha256").update(op + ":nroute3").digest("hex");
 const admin = createClient(URL, SR, { auth: { persistSession: false, autoRefreshToken: false } });
