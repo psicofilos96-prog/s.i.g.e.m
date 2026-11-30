@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { IMPORT_ADAPTERS, adapterById } from "@/features/data-import/adapters";
+import { adapterById } from "@/features/data-import/adapters";
 import { ITEMS, evaluate } from "@/features/year-preparation/readiness-model";
 import { BLOCKED_DEPENDENCIES } from "@/features/support/diagnostics-model";
 
