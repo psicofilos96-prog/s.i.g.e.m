@@ -40,6 +40,7 @@ CREATE POLICY school_staff_person_link_events_read
   ON public.school_staff_person_link_events FOR SELECT TO authenticated
   USING (
     public.has_school_capability('consultar-quadro-profissional-da-escola', school_id)
+    OR public.has_school_capability('vincular-servidor-a-unidade', school_id)
     OR public.has_network_capability('localizar-servidor-por-identificador')
   );
 CREATE TRIGGER school_staff_person_link_events_immutable
