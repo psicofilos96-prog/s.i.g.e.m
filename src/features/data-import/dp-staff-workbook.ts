@@ -41,9 +41,14 @@ const text = (value: ExcelJS.CellValue | undefined): string | null => {
 const dateIso = (value: string | null): string | null => {
   if (!value) return null;
   const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
-  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  return null;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!br && !iso) return null;
+  const year = Number(br ? br[3] : iso![1]);
+  const month = Number(br ? br[2] : iso![2]);
+  const day = Number(br ? br[1] : iso![3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) return null;
+  return `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
 };
 
 export function normalizeDpName(value: string | null | undefined): string {
