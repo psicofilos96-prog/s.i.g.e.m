@@ -10,7 +10,7 @@ import {
 } from "./import-engine";
 import { batchDetail, canonicalRecordsFor, importRpc, listBatches, recordEvent, stageBatch, type BatchView, type StoredRow } from "./import-source";
 import type { EventView } from "./import-engine";
-import { buildCenterPreview, centerExceptionsCsv, compensableRows, downloadCsv, type CenterPreview } from "./import-center-view";
+import { buildCenterPreview, buildCenterPreviewFromBinary, centerExceptionsCsv, compensableRows, downloadCsv, type CenterPreview } from "./import-center-view";
 import { idempotencyKey, provenanceLabel, importTooLarge, IMPORT_TOO_LARGE_TEXT } from "./import-kernel";
 import { formatDateTime } from "@/lib/academic-date";
 import { groupByLogicalBatch, listTechnicalAdoptions, recognizeSource, reportedNumbers, type SourceRecognition, type TechnicalAdoption } from "./technical-adoptions";
@@ -42,7 +42,9 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
       const sha = await sha256Hex(buf);
       const existing = await canonicalRecordsFor(adapter.id);
       // NIMPORT.3: leitura segura do núcleo — vazio/ilegível nunca vira lote vazio.
-      const r = buildCenterPreview(adapter, new TextDecoder("utf-8").decode(buf), sha, f.name, existing);
+      const r = adapter.parseFile
+        ? await buildCenterPreviewFromBinary(adapter, buf, sha, f.name, existing)
+        : buildCenterPreview(adapter, new TextDecoder("utf-8").decode(buf), sha, f.name, existing);
       if (!r.ok) { setMsg(r.message); return; }
       setPreview({ ...r.preview, adapter });
     } catch (e) { setMsg(importMessage((e as Error).message)); }
