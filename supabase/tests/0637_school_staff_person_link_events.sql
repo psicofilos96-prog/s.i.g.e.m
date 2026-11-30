@@ -22,7 +22,10 @@ BEGIN
     'school-1','529.982.247-25','Maria Exemplo',true,current_date,NULL
   );
   IF first_event.person_reused OR NOT first_event.link_active OR first_event.link_version<>1
-     OR first_event.authorizing_engagement_id IS DISTINCT FROM 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid THEN
+     OR NOT EXISTS (SELECT 1 FROM public.school_staff_person_link_events e
+                    WHERE e.id=first_event.event_id
+                      AND e.authorizing_engagement_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid
+                      AND e.authorizing_principal_id IS NULL AND e.capability_policy_id IS NOT NULL) THEN
     RAISE EXCEPTION 'staff-link:first-association-invalid';
   END IF;
   SELECT * INTO repeated_event FROM public.record_school_staff_person_link(
@@ -48,8 +51,11 @@ BEGIN
     'school-1','529.982.247-25','',true,current_date,NULL
   );
   IF school_principal_event.link_version<>3
-     OR school_principal_event.authorizing_principal_id IS DISTINCT FROM 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'::uuid
-     OR school_principal_event.authorizing_sector_rules_version<>8 THEN
+     OR NOT EXISTS (SELECT 1 FROM public.school_staff_person_link_events e
+                    WHERE e.id=school_principal_event.event_id
+                      AND e.authorizing_principal_id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'::uuid
+                      AND e.authorizing_sector_rules_version=8
+                      AND e.authorizing_engagement_id IS NULL) THEN
     RAISE EXCEPTION 'staff-link:school-principal-audit-failed';
   END IF;
 
@@ -59,9 +65,11 @@ BEGIN
     'school-2','529.982.247-25','',true,current_date,NULL
   );
   IF NOT network_event.link_active OR network_event.person_id IS DISTINCT FROM first_event.person_id
-     OR network_event.authorizing_principal_id IS DISTINCT FROM 'cccccccc-cccc-cccc-cccc-cccccccccccc'::uuid
-     OR network_event.authorizing_sector_rules_version<>8
-     OR network_event.authorizing_engagement_id IS NOT NULL THEN
+     OR NOT EXISTS (SELECT 1 FROM public.school_staff_person_link_events e
+                    WHERE e.id=network_event.event_id
+                      AND e.authorizing_principal_id='cccccccc-cccc-cccc-cccc-cccccccccccc'::uuid
+                      AND e.authorizing_sector_rules_version=8
+                      AND e.authorizing_engagement_id IS NULL) THEN
     RAISE EXCEPTION 'staff-link:network-ciece-scope-failed';
   END IF;
   SELECT * INTO lookup_result FROM public.locate_professional_exact(
