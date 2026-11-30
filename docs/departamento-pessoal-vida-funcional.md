@@ -32,7 +32,7 @@ Essas entidades não são intercambiáveis. A associação administrativa à esc
 - Escritas funcionais e escolares são realizadas por operações autorizadas e auditadas do SIGEM.
 - Secretaria Escolar atua somente na própria unidade.
 - CIECE tem abrangência de rede no mecanismo de vinculação.
-- O Administrador importa a fonte externa e administra a reconciliação.
+- O Administrador importa a fonte externa e administra a reconciliação; somente ele recebe `gerir-importacao-de-servidores-dp`.
 - O DP não participa de fluxos internos de aprovação.
 - Registros históricos são preservados; correções são novas versões ou eventos, não apagamentos silenciosos.
 - Ausência em arquivo de origem não encerra vínculo automaticamente.
