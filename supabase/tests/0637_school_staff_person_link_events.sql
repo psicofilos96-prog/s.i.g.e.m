@@ -271,11 +271,6 @@ BEGIN
     RAISE EXCEPTION 'staff-link:administrator-import-capability-missing';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
-                 WHERE r.policy_id=current_policy AND r.engagement_kind_id='ciece-estatistica'
-                   AND r.capability_id='gerir-importacao-de-dados') THEN
-    RAISE EXCEPTION 'staff-link:ciece-general-import-capability-was-removed';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
                  WHERE r.policy_id=current_policy AND r.engagement_kind_id='administrador-geral-do-sigem'
                    AND r.capability_id='gerir-importacao-de-servidores-dp'
                    AND r.scope_dimensions=ARRAY['network']::text[]) THEN
@@ -305,6 +300,11 @@ BEGIN
   END IF;
   IF public.current_sector_rules_version(current_date)<>8 THEN
     RAISE EXCEPTION 'staff-link:sector-rules-v8-not-active';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
+                 WHERE rules_version=8 AND station_code='ciece'
+                   AND capability_id='gerir-importacao-de-dados') THEN
+    RAISE EXCEPTION 'staff-link:ciece-general-import-capability-was-removed';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
                  WHERE rules_version=8 AND station_code='ciece'
