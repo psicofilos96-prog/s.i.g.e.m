@@ -3,8 +3,13 @@ import { IMPORT_ADAPTERS, adapterById } from "./adapters";
 import { classifyRows, countRows, sha256Hex } from "./import-engine";
 
 describe("AO — ingestão governada", () => {
-  it("DP e Educacenso bloqueados por fonte; GPE sem contrato", () => {
-    for (const id of ["dp-quadro-funcional", "educacenso-matricula", "gpe"]) {
+  it("DP é fonte externa com parser real; Educacenso e GPE continuam sem leiaute", () => {
+    const dp = adapterById("dp-quadro-funcional")!;
+    expect(dp.layoutStatus).toBe("disponivel");
+    expect(dp.accepts).toBe(".xlsx");
+    expect(dp.parseFile).toBeTypeOf("function");
+    expect(dp.apply).toBeUndefined();
+    for (const id of ["educacenso-matricula", "gpe"]) {
       const a = adapterById(id)!;
       expect(a.layoutStatus).toBe("leiaute-ausente");
       expect(() => a.parse("")).toThrow(/não está disponível/);
