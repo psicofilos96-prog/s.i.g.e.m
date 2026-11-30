@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
-import { DP_HEADERS, DP_SHEET, dpStaffRowsToParsed, parseDpStaffWorkbookAsync } from "./dp-staff-workbook";
+import { analyzeDpStaffWorkbook, DP_HEADERS, DP_SHEET, dpStaffRowsToParsed, parseDpStaffWorkbookAsync } from "./dp-staff-workbook";
 
 async function workbookBuffer(rows: string[][]): Promise<ArrayBuffer> {
   const workbook = new ExcelJS.Workbook();
