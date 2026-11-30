@@ -16,7 +16,6 @@ Documentos: 353. Sem classe: 2. Com referência quebrada: 0.
 
 **Pendências declaradas:**
 - `contratos-de-banco-vigentes-ndb3.md`: PROVAS_SQL_PENDENTES
-- `dp-externo-arquitetura.md`: DEPENDE_DECISAO
 - `mapa-contratos-db-ndb2.md`: INTERACTIVE_BROWSER_VALIDATION_PENDING
 - `security-definer-function-inventory.md`: INTERACTIVE_BROWSER_VALIDATION_PENDING
 
