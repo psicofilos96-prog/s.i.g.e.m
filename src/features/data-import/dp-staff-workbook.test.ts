@@ -69,8 +69,8 @@ describe("adaptador XLSX da planilha DP", () => {
 
   it("identifica candidato inequívoco de correção de DV sem expor o CPF", async () => {
     const result = await analyzeDpStaffWorkbook(await workbookBuffer([
-      sourceRow({ "Matrícula": "100-1", "CPF": "529.982.247-25", "Nome": "Fulana Sintética" }),
-      sourceRow({ "Matrícula": "200-2", "CPF": "529.982.247-26", "Nome": "FULANA SINTÉTICA" }),
+      sourceRow({ "Matrícula": "100-1", "CPF": "529.982.247-25", "Nome": "Fulana Sintética", "PIS": "12345678901" }),
+      sourceRow({ "Matrícula": "200-2", "CPF": "529.982.247-26", "Nome": "FULANA SINTÉTICA", "PIS": "12345678901" }),
     ]));
     expect(result.automaticDvCorrectionCandidates).toBe(1);
     expect(JSON.stringify(result)).not.toContain("52998224725");
