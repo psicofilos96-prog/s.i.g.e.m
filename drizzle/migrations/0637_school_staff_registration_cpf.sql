@@ -41,7 +41,7 @@ BEGIN
  INSERT INTO public.exact_lookup_events(user_id,purpose,school_id,identifier_kind,outcome) VALUES(auth.uid(),'localizar-servidor',_school,coalesce(_kind,'?'),o);
  IF o<>'encontrado' THEN RETURN QUERY SELECT o,NULL::uuid,NULL::text,NULL::uuid[]; RETURN; END IF;
  SELECT pg_catalog.array_agg(DISTINCT l.logical_id) INTO links FROM public.professional_functional_links l WHERE l.person_id=pids[1];
- RETURN QUERY SELECT p.id,p.display_name,links FROM public.institutional_persons p WHERE p.id=pids[1] OFFSET 0;
+ RETURN QUERY SELECT 'encontrado'::text,p.id,p.display_name,links FROM public.institutional_persons p WHERE p.id=pids[1];
 END $$;
 REVOKE ALL ON FUNCTION public.locate_professional_exact(text,text,text) FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.locate_professional_exact(text,text,text) TO authenticated;
