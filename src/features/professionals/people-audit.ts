@@ -16,10 +16,10 @@ const R = "src/routes";
 const S = (n: number, title: string, status: AuditStatus, gap: string, tables: string[] = [], evidence: string[] = []): PeopleSection => ({ n, title, status, gap, tables, evidence });
 
 export const PEOPLE_SECTIONS: readonly PeopleSection[] = [
-  S(1, "Finalidade", "parcial", "Módulos existem separados (profissionais, DP, quadro docente, horários); sem entrada única.", [], [`${R}/departamento-pessoal.tsx`, `${R}/profissionais.index.tsx`]),
+  S(1, "Finalidade", "parcial", "Dados de profissionais, registros funcionais, quadro docente e horários ainda têm entradas distintas; DP é apenas fonte externa de planilha.", [], [`${R}/profissionais.index.tsx`]),
   S(2, "Objetivos estratégicos", "parcial", "Necessidade docente e cobertura existem; não docente e simulação de rede parciais.", [], [`${ST}/teacher-need.ts`]),
   S(3, "Conceitos fundamentais", "existente", "", ["institutional_persons", "professional_functional_links", "professional_postings", "professional_exercises"], [`${PR}/AGENTS.md`, `${PR}/functional-life.test.ts`]),
-  S(4, "Estrutura de perfis", "parcial", "Capabilities por atuação; perfis RH/rede/escola sem política homologada atribuída.", ["institutional_engagements"], [`${PR}/dp-external-authority.test.ts`]),
+  S(4, "Estrutura de perfis", "parcial", "Não existe perfil operacional de DP; Secretaria atua na própria escola e CIECE/Administração têm escopo de rede conforme capacidades.", ["institutional_engagements"], [`${PR}/dp-external-authority.test.ts`]),
   S(5, "Menu principal", "parcial", "Rotas existem dispersas; sem menu do módulo.", [], [`${R}/profissionais.tsx`, `${R}/quadro-docente.tsx`, `${R}/horarios.tsx`]),
   S(6, "Dashboard geral", "parcial", "Quadro docente e painel da Direção; sem dashboard de rede da força de trabalho.", [], [`${ST}/staffing-page.tsx`, `${SM}/staff-schedule.ts`]),
   S(7, "Cadastro de profissionais", "existente", "", ["institutional_persons"], [`${PR}/professional-identity-workspace.test.tsx`, `${PR}/professionals-list-page.tsx`]),
@@ -82,7 +82,7 @@ export const PEOPLE_ACCEPTANCE: readonly PeopleCriterion[] = [
 export const PEOPLE_GLOBAL_GAPS = [
   "Disponibilidade e regra de afastamento sem fonte/regra homologada.",
   "Catálogo homologado de cargos e parâmetro de pessoal não docente ausentes.",
-  "Nenhuma política homologada atribui as capacidades de RH a pessoas reais.",
+  "A matriz de capacidades para consulta e manutenção funcional ainda exige validação por escopo e atuação real.",
 ] as const;
 
 export const summarize = <T extends { status: AuditStatus }>(rows: readonly T[]) =>
