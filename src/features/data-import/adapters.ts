@@ -5,7 +5,7 @@
  * - gpe: EXTERNAL_INTEGRATION_UNDEFINED — integração histórica sem contrato nem arquivo prometido; mantida só por compatibilidade.
  */
 import { normText, type ImportAdapter, type ParsedRow } from "./import-engine";
-import { parseDpStaffWorkbookAsync, dpStaffRowsToParsed } from "./dp-staff-workbook";
+import { analyzeDpStaffWorkbook, parseDpStaffWorkbookAsync, dpStaffRowsToParsed } from "./dp-staff-workbook";
 
 const censoEscolas: ImportAdapter = {
   id: "censo-matriz-escolas",
@@ -123,6 +123,16 @@ const dpStaffWorkbook: ImportAdapter = {
   parse() { throw new Error("Este formato exige arquivo Excel (.xlsx), não texto."); },
   async parseFile(buffer) {
     return dpStaffRowsToParsed(await parseDpStaffWorkbookAsync(buffer));
+  },
+  async preflightFile(buffer) {
+    const a = await analyzeDpStaffWorkbook(buffer);
+    return [
+      `Registros: ${a.rows}; matrículas únicas: ${a.uniqueRegistrations}.`,
+      `CPF: ${a.validCpfRows} válidos, ${a.invalidCpfRows} inválidos e ${a.missingCpfRows} ausentes.`,
+      `CPFs repetidos: ${a.repeatedCpfGroups} grupos abrangendo ${a.repeatedCpfRows} registros (uma pessoa pode ter várias matrículas).`,
+      `Variações de nome sem diferença após normalização: ${a.harmlessNameVariantGroups} grupos; divergências nominais reais: ${a.nameConflictGroups} grupos.`,
+      `Possíveis correções inequívocas apenas nos dígitos verificadores: ${a.automaticDvCorrectionCandidates} registro(s); serão normalizadas no processamento seguro posterior.`,
+    ];
   },
   normalize(row) {
     const matricula = normText(row.raw["matricula_norm"])?.replace(/\\D/g, "") ?? null;
