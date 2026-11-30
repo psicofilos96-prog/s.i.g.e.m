@@ -63,6 +63,32 @@ export function normalizeDpName(value: string | null | undefined): string {
     .toLocaleLowerCase("pt-BR").replace(/[^\p{Letter}\p{Number}]+/gu, " ").trim().replace(/\s+/g, " ");
 }
 
+function normalizedDigits(value: string | null | undefined): string {
+  return (value ?? "").replace(/\D/g, "");
+}
+
+function normalizedToken(value: string | null | undefined): string {
+  return (value ?? "").normalize("NFKC").trim().toLocaleUpperCase("pt-BR").replace(/\s+/g, "");
+}
+
+/** Confirmação independente para possível correção de dígitos verificadores. */
+export function hasMatchingIdentityCorroborator(candidate: DpStaffRow, canonical: DpStaffRow): boolean {
+  if (normalizeDpName(candidate.nome) !== normalizeDpName(canonical.nome)) return false;
+  const pairs = [
+    [candidate.nascimento, canonical.nascimento],
+    [normalizedDigits(candidate.pis), normalizedDigits(canonical.pis)],
+    [normalizedToken(candidate.qpMec), normalizedToken(canonical.qpMec)],
+  ] as const;
+  let matched = false;
+  for (const [left, right] of pairs) {
+    if (left && right) {
+      if (left !== right) return false;
+      matched = true;
+    }
+  }
+  return matched;
+}
+
 const cellText = (cell: ExcelJS.Cell): string | null => cell.text?.trim() || text(cell.value);
 
 export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<DpStaffRow[]> {
@@ -107,7 +133,7 @@ export function dpStaffRowsToParsed(rows: readonly DpStaffRow[]): ParsedRow[] {
     lineRef: `${DP_SHEET}:${i + 2}`,
     raw: {
       matricula: r.matricula,
-      matricula_norm: r.matricula.replace(/\D/g, ""),
+      matricula_norm: normalizeDpRegistration(r.matricula),
       nome: r.nome,
       nome_norm: normalizeDpName(r.nome),
       categoria: r.categoria,
@@ -165,13 +191,23 @@ export async function analyzeDpStaffWorkbook(buffer: ArrayBuffer): Promise<DpIde
     const valid = group.filter((row) => isValidCpf(row.cpf));
     const invalid = group.filter((row) => !isValidCpf(row.cpf));
     const validValues = new Set(valid.map((row) => row.cpf));
-    const names = new Set(valid.map((row) => normalizeDpName(row.nome)));
-    if (validValues.size !== 1 || names.size !== 1 || !valid.length || !invalid.length) continue;
-    const canonicalName = [...names][0];
-    automaticDvCorrectionCandidates += invalid.filter((row) => normalizeDpName(row.nome) === canonicalName).length;
+    const validNames = new Set(valid.map((row) => normalizeDpName(row.nome)));
+    if (validValues.size !== 1 || validNames.size !== 1 || !valid.length || !invalid.length) continue;
+
+    const canonicalName = [...validNames][0];
+    const validIdentityRows = valid.filter((row) => normalizeDpName(row.nome) === canonicalName);
+    for (const candidate of invalid) {
+      if (normalizeDpName(candidate.nome) !== canonicalName) continue;
+      // Módulo 11 + nove primeiros dígitos + nome não bastam para corrigir
+      // automaticamente. Exigimos ao menos um corroborador independente e
+      // recusamos qualquer divergência nos corroboradores disponíveis.
+      if (validIdentityRows.length && validIdentityRows.every((row) => hasMatchingIdentityCorroborator(candidate, row))) {
+        automaticDvCorrectionCandidates++;
+      }
+    }
   }
   return {
-    rows: rows.length, uniqueRegistrations: new Set(rows.map((row) => row.matricula.replace(/\D/g, ""))).size,
+    rows: rows.length, uniqueRegistrations: new Set(rows.map((row) => normalizeDpRegistration(row.matricula))).size,
     validCpfRows, invalidCpfRows, missingCpfRows, repeatedCpfGroups, repeatedCpfRows,
     harmlessNameVariantGroups, nameConflictGroups, automaticDvCorrectionCandidates,
   };
