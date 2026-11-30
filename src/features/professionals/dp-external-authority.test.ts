@@ -6,10 +6,14 @@ import { BLOCKED_DEPENDENCIES } from "@/features/support/diagnostics-model";
 
 const read = (p: string) => readFileSync(p, "utf8");
 describe("BC — DP externo é a autoridade funcional", () => {
-  it("nenhum menu/guia atual anuncia módulo ou perfil RH", () => {
-    expect(read("src/config/navigation.ts")).not.toMatch(/\bRH\b|Vida funcional|recursos humanos/i);
+  it("não existe módulo, menu ou perfil operacional de DP/RH", () => {
+    const nav = read("src/config/navigation.ts");
+    expect(nav).not.toContain("Departamento Pessoal");
+    expect(nav).not.toContain("/departamento-pessoal");
+    expect(read("src/features/authority/nav-capabilities.ts")).not.toContain('"/departamento-pessoal"');
     expect(read("src/features/institutional-admin/general-admin.ts")).not.toMatch(/\(RH\)/);
     expect(read("docs/guias-por-perfil-ba.md")).not.toMatch(/^\| RH \|/m);
+    expect(read("src/routes/departamento-pessoal.tsx")).toContain('redirect({ to: "/profissionais" })');
   });
   it("readiness não exige perfil RH e DP fica bloqueado sem contrato", () => {
     expect(JSON.stringify(ITEMS)).not.toMatch(/\bRH\b/);
