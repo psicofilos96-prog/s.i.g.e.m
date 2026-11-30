@@ -131,7 +131,6 @@ const dpStaffWorkbook: ImportAdapter = {
     if (!matricula) problems.push("Matrícula ausente ou inválida.");
     if (!nome) problems.push("Nome ausente.");
     const cpfStatus = normText(row.raw["cpf_status"]);
-    if (cpfStatus === "invalido") problems.push("CPF inválido pelo módulo 11; matrícula preservada para conferência da identidade.");
     return {
       identityKey: matricula ? `matricula:${matricula}` : null,
       values: {
