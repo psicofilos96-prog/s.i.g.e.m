@@ -29,7 +29,7 @@ export type StagedRow = Readonly<{
   reasons: readonly string[];
 }>;
 
-export type ApplyResult = Readonly<{ ok: true; canonicalRef: string } | { ok: false; message: string }>;
+export type ApplyResult = Readonly<{ ok: true; canonicalRef: string; message?: string } | { ok: false; message: string }>;
 export type Rpc = (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
 
 export type ImportAdapter = Readonly<{
@@ -50,6 +50,8 @@ export type ImportAdapter = Readonly<{
   normalize(row: ParsedRow): Normalized;
   /** Writer canônico do domínio; recebe só linha válida e confirmada. */
   apply?: (row: StagedRow, ctx: ApplyContext, rpc: Rpc) => Promise<ApplyResult>;
+  /** Writer transacional de arquivo inteiro; usado quando a identidade depende de comparar várias linhas. */
+  applyFile?: (data: ArrayBuffer, ctx: ApplyContext, rpc: Rpc) => Promise<ApplyResult>;
   /** Campos exigidos do operador na confirmação (ex.: data de início da vigência). */
   confirmFields?: readonly Readonly<{ key: string; label: string; kind: "date" | "text"; required: boolean }>[];
 }>;
