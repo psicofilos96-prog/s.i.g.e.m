@@ -12,7 +12,9 @@ const row = (id: string, outcome: StagedRow["outcome"]): StagedRow & { id: strin
 describe("NIMPORT.4", () => {
   it("adaptador com leiaute disponível tem writer; sem leiaute não presume colunas", () => {
     for (const a of IMPORT_ADAPTERS) {
-      if (a.layoutStatus === "disponivel") expect(a.apply, a.id).toBeTypeOf("function");
+      if (a.layoutStatus === "disponivel") {
+        expect(a.apply || a.applyFile, a.id).toBeTypeOf("function");
+      }
       else expect(() => a.parse("a;b\n1;2")).toThrow();
     }
   });
