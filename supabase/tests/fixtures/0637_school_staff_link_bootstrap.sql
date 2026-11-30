@@ -103,7 +103,8 @@ VALUES
  (7,'ciece','gerir-importacao-de-dados','fixture-v7'),
  (7,'administracao_geral','gerir-importacao-de-dados','fixture-v7'),
  (7,'administracao_geral','localizar-servidor-por-identificador','fixture-v7'),
- (7,'secretaria_escolar','localizar-servidor-por-identificador','fixture-v7');
+ (7,'secretaria_escolar','localizar-servidor-por-identificador','fixture-v7'),
+ (7,'secretaria_escolar','consultar-quadro-profissional-da-escola','fixture-v7');
 
 INSERT INTO public.institutional_engagements(id,engagement_kind_id)
 VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','secretaria-escolar');
