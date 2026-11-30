@@ -71,6 +71,23 @@ BEGIN
   IF (SELECT count(*) FROM public.professional_functional_links) <> 0 THEN
     RAISE EXCEPTION 'staff-link:school-association-mutated-functional-links';
   END IF;
+  IF NOT pg_catalog.has_function_privilege('authenticated',
+       'public.record_school_staff_person_link(text,text,text,boolean,date,text)','EXECUTE')
+     OR pg_catalog.has_function_privilege('anon',
+       'public.record_school_staff_person_link(text,text,text,boolean,date,text)','EXECUTE')
+     OR pg_catalog.has_function_privilege('service_role',
+       'public.record_school_staff_person_link(text,text,text,boolean,date,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'staff-link:rpc-grants-not-restricted';
+  END IF;
+  IF NOT (SELECT c.relrowsecurity FROM pg_catalog.pg_class c
+          WHERE c.oid='public.school_staff_person_link_events'::regclass) THEN
+    RAISE EXCEPTION 'staff-link:rls-disabled';
+  END IF;
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema='public' AND table_name='school_staff_person_link_events'
+               AND column_name ILIKE '%cpf%') THEN
+    RAISE EXCEPTION 'staff-link:cpf-column-in-event-ledger';
+  END IF;
 END
 $test$;
 
