@@ -294,6 +294,32 @@ BEGIN
                    AND r.policy_id='8a903ea8-7c37-4dc6-9730-7299dad11fc6') THEN
     RAISE EXCEPTION 'staff-link:historical-dp-policy-was-not-preserved';
   END IF;
+  IF public.current_sector_rules_version(current_date)<>8 THEN
+    RAISE EXCEPTION 'staff-link:sector-rules-v8-not-active';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
+                 WHERE rules_version=8 AND station_code='ciece'
+                   AND capability_id='localizar-servidor-por-identificador') OR
+     NOT EXISTS (SELECT 1 FROM public.sector_station_rules
+                 WHERE rules_version=8 AND station_code='ciece'
+                   AND capability_id='vincular-servidor-a-unidade') THEN
+    RAISE EXCEPTION 'staff-link:ciece-sector-network-capabilities-missing';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.sector_station_rules
+             WHERE rules_version=8 AND station_code='ciece'
+               AND capability_id='gerir-importacao-de-servidores-dp') THEN
+    RAISE EXCEPTION 'staff-link:ciece-sector-dp-import-capability-granted';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
+                 WHERE rules_version=8 AND station_code='administracao_geral'
+                   AND capability_id='gerir-importacao-de-servidores-dp') THEN
+    RAISE EXCEPTION 'staff-link:admin-sector-dp-import-capability-missing';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
+                 WHERE rules_version=8 AND station_code='secretaria_escolar'
+                   AND capability_id='vincular-servidor-a-unidade') THEN
+    RAISE EXCEPTION 'staff-link:school-sector-link-capability-missing';
+  END IF;
 END
 $policy$;
 
