@@ -14,13 +14,13 @@ describe("matching de profissionais (sintético)", () => {
     expect(validCpf("11111111111")).toBe(false);
   });
   it("normaliza caixa e acentos sem separar a mesma pessoa", () => {
-    expect(normalizeProfessionalName("Cintia Coelho Peres")).toBe(normalizeProfessionalName("CÍNTIA COELHO PERES"));
+    expect(normalizeProfessionalName("Fulana Sintética")).toBe(normalizeProfessionalName("FULANA SINTÉTICA"));
     expect(normalizeProfessionalName("  João   da-Silva ")).toBe("joao da silva");
   });
   it("corrige automaticamente apenas divergência inequívoca nos dígitos verificadores", () => {
     const r = stageProfessionals({ fingerprint: fp, existing: [], knownIneps: known, rows: [
-      base({ locator: "s.xlsx!A!2", cpf: "14330371731", name: "Cintia Coelho Peres", functionalRegistration: "100" }),
-      base({ locator: "s.xlsx!A!3", cpf: "14330371730", name: "CÍNTIA COELHO PERES", functionalRegistration: "200" }),
+      base({ locator: "s.xlsx!A!2", cpf: "52998224725", name: "Fulana Sintética", functionalRegistration: "100" }),
+      base({ locator: "s.xlsx!A!3", cpf: "52998224726", name: "FULANA SINTÉTICA", functionalRegistration: "200" }),
     ] });
     expect(r.persons).toHaveLength(1);
     expect(r.persons[0]!.links.map((link) => link.registration)).toEqual(["100", "200"]);
@@ -29,8 +29,8 @@ describe("matching de profissionais (sintético)", () => {
   });
   it("não corrige CPF inválido quando o nome normalizado não coincide", () => {
     const r = stageProfessionals({ fingerprint: fp, existing: [], knownIneps: known, rows: [
-      base({ locator: "s.xlsx!A!2", cpf: "14330371731", name: "Cintia Coelho Peres", functionalRegistration: "100" }),
-      base({ locator: "s.xlsx!A!3", cpf: "14330371730", name: "Outra Pessoa", functionalRegistration: "200" }),
+      base({ locator: "s.xlsx!A!2", cpf: "52998224725", name: "Fulana Sintética", functionalRegistration: "100" }),
+      base({ locator: "s.xlsx!A!3", cpf: "52998224726", name: "Outra Pessoa", functionalRegistration: "200" }),
     ] });
     expect(r.persons).toHaveLength(1);
     expect(r.issues.map((issue) => issue.code)).toContain("cpf-invalido");
