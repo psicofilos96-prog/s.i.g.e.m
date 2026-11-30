@@ -137,8 +137,8 @@ CREATE TABLE public.import_batch_events (
  recorded_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE FUNCTION public.current_person_id() RETURNS text LANGUAGE sql STABLE AS $fn$
- SELECT current_setting('app.person_id',true)
+CREATE FUNCTION public.current_person_id() RETURNS uuid LANGUAGE sql STABLE AS $fn$
+ SELECT nullif(current_setting('app.person_id',true),'')::uuid
 $fn$;
 CREATE FUNCTION public.import_grant() RETURNS uuid LANGUAGE sql STABLE AS $fn$
  SELECT 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid
