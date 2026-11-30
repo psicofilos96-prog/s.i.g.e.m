@@ -54,6 +54,10 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
 
   async function onFile(f: File) {
     setMsg(null); setPreview(null);
+    if (adapter.id === "dp-quadro-funcional" && !canImportDp) {
+      setMsg("A planilha de servidores do DP só pode ser carregada pela Administração Geral.");
+      return;
+    }
     if (importTooLarge(f)) { setMsg(IMPORT_TOO_LARGE_TEXT); return; }
     try {
       const buf = await f.arrayBuffer();
@@ -70,6 +74,10 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
 
   async function stage() {
     if (!preview) return;
+    if (preview.adapter.id === "dp-quadro-funcional" && !canImportDp) {
+      setMsg("A planilha de servidores do DP só pode ser carregada pela Administração Geral.");
+      return;
+    }
     setBusy(true); setMsg(null);
     try {
       const r = await stageBatch({ adapterId: preview.adapter.id, adapterVersion: preview.adapter.version, sourceName: preview.fileName, sourceSha256: preview.sha, rows: preview.rows, reprocessesId: reprocessOf, sourceRef: sourceRef.trim() || null });
