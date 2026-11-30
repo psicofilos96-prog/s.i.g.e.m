@@ -107,7 +107,7 @@ export function dpStaffRowsToParsed(rows: readonly DpStaffRow[]): ParsedRow[] {
     lineRef: `${DP_SHEET}:${i + 2}`,
     raw: {
       matricula: r.matricula,
-      matricula_norm: r.matricula.replace(/\D/g, ""),
+      matricula_norm: normalizeDpRegistration(r.matricula),
       nome: r.nome,
       nome_norm: normalizeDpName(r.nome),
       categoria: r.categoria,
@@ -168,10 +168,21 @@ export async function analyzeDpStaffWorkbook(buffer: ArrayBuffer): Promise<DpIde
     const names = new Set(valid.map((row) => normalizeDpName(row.nome)));
     if (validValues.size !== 1 || names.size !== 1 || !valid.length || !invalid.length) continue;
     const canonicalName = [...names][0];
-    automaticDvCorrectionCandidates += invalid.filter((row) => normalizeDpName(row.nome) === canonicalName).length;
+    const validBirthdays = new Set(valid.map((row) => row.nascimento));
+    const validPis = new Set(valid.map((row) => (row.pis ?? "").replace(/\D/g, ""));
+    // Nome normalizado, nascimento e PIS precisam corroborar a identidade.
+    // Sem os dois identificadores auxiliares, o caso permanece para conferência humana.
+    if (validBirthdays.size !== 1 || ![...validBirthdays][0] || validPis.size !== 1 || ![...validPis][0]) continue;
+    const canonicalBirth = [...validBirthdays][0];
+    const canonicalPis = [...validPis][0];
+    automaticDvCorrectionCandidates += invalid.filter((row) =>
+      normalizeDpName(row.nome) === canonicalName
+      && row.nascimento === canonicalBirth
+      && (row.pis ?? "").replace(/\D/g, "") === canonicalPis
+    ).length;
   }
   return {
-    rows: rows.length, uniqueRegistrations: new Set(rows.map((row) => row.matricula.replace(/\D/g, ""))).size,
+    rows: rows.length, uniqueRegistrations: new Set(rows.map((row) => normalizeDpRegistration(row.matricula))).size,
     validCpfRows, invalidCpfRows, missingCpfRows, repeatedCpfGroups, repeatedCpfRows,
     harmlessNameVariantGroups, nameConflictGroups, automaticDvCorrectionCandidates,
   };
