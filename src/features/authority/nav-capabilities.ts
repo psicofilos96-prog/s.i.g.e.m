@@ -30,6 +30,7 @@ export const NAV_REQUIRED_CAPABILITY: Readonly<Record<string, readonly string[]>
   "/turmas": ["consultar-organizacao-da-oferta"],
   "/profissionais/novo": ["vincular-servidor-a-unidade"],
   "/profissionais": ["vincular-servidor-a-unidade", "consultar-registro-funcional", "consultar-quadro-profissional-da-escola", "consultar-quadro-profissional-da-rede"],
+  "/departamento-pessoal": [],
   "/unidades": ["manter-cadastro-unidade-escolar"],
   "/horarios": ["consultar-organizacao-da-oferta"],
   "/importacoes": ["gerir-importacao-de-dados"],
