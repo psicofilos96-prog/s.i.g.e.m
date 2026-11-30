@@ -51,10 +51,6 @@ export function normalizeDpName(value: string | null | undefined): string {
     .toLocaleLowerCase("pt-BR").replace(/[^\p{Letter}\p{Number}]+/gu, " ").trim().replace(/\s+/g, " ");
 }
 
-export function parseDpStaffWorkbook(buffer: ArrayBuffer): DpStaffRow[] {
-  throw new Error("Use parseDpStaffWorkbookAsync para ler planilhas Excel.");
-}
-
 export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<DpStaffRow[]> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
@@ -100,7 +96,7 @@ export function dpStaffRowsToParsed(rows: readonly DpStaffRow[]): ParsedRow[] {
       cargo: r.cargo, funcao: r.funcao, lotacao: r.lotacao, vinculo: r.vinculo,
       admissao: r.admissao, nascimento: r.nascimento, cpf: r.cpf,
       cpf_status: !r.cpf ? "ausente" : isValidCpf(r.cpf) ? "valido" : "invalido",
-      pis: r.pis, raw: r.raw,
+      // CPF, PIS, telefone, e-mail, endereço, RG, CTPS e demais dados pessoais não entram no staging genérico.\n      // A reconciliação sensível deverá ocorrer no servidor, via HMAC, sem persistir identificadores em claro.\n      categoria: r.categoria, qp_mec: r.qpMec, cargo: r.cargo, funcao: r.funcao, lotacao: r.lotacao,\n      vinculo: r.vinculo, admissao: r.admissao, nascimento: r.nascimento, cpf_status: !r.cpf ? "ausente" : isValidCpf(r.cpf) ? "valido" : "invalido",
     },
   }));
 }
