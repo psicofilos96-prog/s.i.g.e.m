@@ -150,7 +150,7 @@ CREATE FUNCTION public.s_current_person() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('app.person_id',true),'')::uuid
 $$;
 CREATE FUNCTION public.current_sector_rules_version(_on date DEFAULT current_date) RETURNS integer
-LANGUAGE sql STABLE AS $fn$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
  SELECT max(rules_version) FROM public.sector_station_rule_versions
  WHERE status='homologated' AND valid_from<=_on
 $fn$;
@@ -160,7 +160,7 @@ LANGUAGE sql STABLE AS $fn$
 $fn$;
 CREATE FUNCTION public.sector_station_grants(_on date DEFAULT current_date)
 RETURNS TABLE(principal_id uuid,station_code text,capability_id text,rules_version integer,scope_level text,school_id text)
-LANGUAGE sql STABLE AS $fn$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
  SELECT p.id,p.station_code,r.capability_id,r.rules_version,
    CASE WHEN p.scope_kind='network' THEN 'rede' ELSE 'escola' END,p.school_id
  FROM public.institutional_sector_principals p
@@ -174,7 +174,7 @@ CREATE FUNCTION public.forbid_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN RAISE EXCEPTION 'append-only'; END
 $$;
 CREATE FUNCTION public.has_school_capability(_capability text,_school text) RETURNS boolean
-LANGUAGE sql STABLE AS $fn$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
  SELECT EXISTS (
    SELECT 1 FROM public.sector_station_grants(current_date) g
    WHERE g.capability_id=_capability AND g.scope_level='escola' AND g.school_id=_school
@@ -185,7 +185,7 @@ LANGUAGE sql STABLE AS $fn$
  )
 $fn$;
 CREATE FUNCTION public.has_network_capability(_capability text) RETURNS boolean
-LANGUAGE sql STABLE AS $fn$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
  SELECT EXISTS (
    SELECT 1 FROM public.sector_station_grants(current_date) g
    WHERE g.capability_id=_capability AND g.scope_level='rede'
