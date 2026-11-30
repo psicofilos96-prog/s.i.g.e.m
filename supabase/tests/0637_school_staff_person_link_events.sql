@@ -159,7 +159,8 @@ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.import_batches
                  WHERE id=dp_batch AND operator_engagement IS NULL
-                   AND operator_principal_id='dddddddd-dddd-dddd-dddd-dddddddddddd') THEN
+                   AND operator_principal_id='dddddddd-dddd-dddd-dddd-dddddddddddd'
+                   AND operator_person IS NULL) THEN
     RAISE EXCEPTION 'staff-link:admin-principal-audit-missing';
   END IF;
   detail_result := public.import_batch_detail(dp_batch);
