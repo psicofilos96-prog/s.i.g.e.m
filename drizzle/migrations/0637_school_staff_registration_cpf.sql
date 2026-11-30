@@ -145,3 +145,22 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.record_school_staff_person_link(text,text,text,boolean,date,text) FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.record_school_staff_person_link(text,text,text,boolean,date,text) TO authenticated;
+
+-- O tipo legado de atuação DP não pode voltar a ser atribuído como login do SIGEM.
+-- As regras históricas homologadas permanecem auditáveis; esta barreira impede novas atuações.
+CREATE OR REPLACE FUNCTION public.reject_legacy_dp_engagement()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $$
+BEGIN
+ IF NEW.engagement_kind_id='rh-profissionais-da-rede' THEN
+   RAISE EXCEPTION 'engagement:legacy-dp-role-disabled';
+ END IF;
+ RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.reject_legacy_dp_engagement() FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER institutional_engagements_reject_legacy_dp_role
+ BEFORE INSERT OR UPDATE OF engagement_kind_id ON public.institutional_engagements
+ FOR EACH ROW EXECUTE FUNCTION public.reject_legacy_dp_engagement();
