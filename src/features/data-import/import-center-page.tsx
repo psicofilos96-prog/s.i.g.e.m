@@ -32,6 +32,15 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
     : requestedAdapter;
   const [adapterId, setAdapterId] = useState(safeInitialAdapter);
   const adapter = adapterById(adapterId)!;
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [sourceRef, setSourceRef] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [batches, setBatches] = useState<BatchView[] | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [reprocessOf, setReprocessOf] = useState<string | null>(null);
+
   useEffect(() => {
     if (!availableAdapters.some((item) => item.id === adapterId)) {
       setAdapterId(availableAdapters[0]!.id);
@@ -41,14 +50,6 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
       setPreview(null);
     }
   }, [availableAdapters, adapterId, canImportDp, initialAdapter]);
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [sourceRef, setSourceRef] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [batches, setBatches] = useState<BatchView[] | null>(null);
-  const [listError, setListError] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
-  const [reprocessOf, setReprocessOf] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     try { setBatches(await listBatches()); setListError(null); } catch (e) { setListError(importMessage((e as Error).message)); }
