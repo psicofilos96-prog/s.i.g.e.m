@@ -184,3 +184,11 @@ jobs:
           # restore only the original migration's authenticated EXECUTE grant.
           "${db[@]}" -c "GRANT EXECUTE ON FUNCTION public.school_institutional_followup_network(date,date) TO authenticated;"
           "${db[@]}" -f supabase/tests/0613_followup_clone_postflight_readonly.sql
+          # The staff-link migration gets its own minimal disposable database.
+          # This proves school-scoped Secretariat writes and CIECE network writes
+          # without touching Lovable Cloud or any production data.
+          createdb -h localhost -U postgres staff_link_ci
+          staff_db=(psql -h localhost -U postgres -d staff_link_ci -v ON_ERROR_STOP=1)
+          "${staff_db[@]}" -f supabase/tests/fixtures/0637_school_staff_link_bootstrap.sql
+          "${staff_db[@]}" -f drizzle/migrations/0637_school_staff_registration_cpf.sql
+          "${staff_db[@]}" -f supabase/tests/0637_school_staff_person_link_events.sql
