@@ -14,6 +14,11 @@ describe("NPERM.3 — menu × rota × capacidade", () => {
       expect(pathAllowed(teacher, path), path).toBe(false);
     expect(pathAllowed(teacher, "/diario/turmas")).toBe(true);
   });
+  it("Secretaria e CIECE podem abrir a associação de servidores, mas professor não", () => {
+    expect(navItemAllowed("/profissionais/novo", [cap("vincular-servidor-a-unidade")])).toBe(true);
+    expect(navItemAllowed("/profissionais/novo", [cap("localizar-servidor-por-identificador")])).toBe(false);
+    expect(navItemAllowed("/profissionais/novo", [])).toBe(false);
+  });
   it("mantém acesso à Gestão Escolar quando há competência própria, inclusive vínculo acumulado", () => {
     expect(pathAllowed({ status: "signed-in", capabilities: [cap("registrar-aula"), cap("consultar-supervisao-da-propria-escola")] }, "/gestao-escolar")).toBe(true);
     expect(pathAllowed({ status: "signed-in", capabilities: [] }, "/gestao-escolar")).toBe(false);
