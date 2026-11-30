@@ -87,7 +87,7 @@ export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<Dp
     if (!matricula) throw new Error(`Matrícula ausente na linha ${n}.`);
     if (!nome) throw new Error(`Nome ausente na linha ${n}.`);
     const registrationKey = normalizeDpRegistration(matricula);
-    if (!registrationKey) throw new Error(`Matrícula sem dígitos reconhecíveis na linha ${n}.`);
+    if (!registrationKey) throw new Error(`Matrícula sem formato reconhecível na linha ${n}.`);
     if (seenRegistrations.has(registrationKey)) throw new Error(`Matrícula repetida no arquivo na linha ${n}: ${matricula}.`);
     seenRegistrations.add(registrationKey);
     const cpf = raw["CPF"]?.replace(/\D/g, "") ?? null;
