@@ -76,6 +76,30 @@ describe("adaptador XLSX da planilha DP", () => {
     expect(JSON.stringify(result)).not.toContain("52998224725");
   });
 
+  it("não corrige DV automaticamente quando faltam corroboradores independentes", async () => {
+    const result = await analyzeDpStaffWorkbook(await workbookBuffer([
+      sourceRow({ "Matrícula": "100-1", "CPF": "529.982.247-25", "Nome": "Fulana Sintética", "Nascimento": "", "PIS": "", "QP/MEC": "" }),
+      sourceRow({ "Matrícula": "200-2", "CPF": "529.982.247-26", "Nome": "FULANA SINTÉTICA", "Nascimento": "", "PIS": "", "QP/MEC": "" }),
+    ]));
+    expect(result.automaticDvCorrectionCandidates).toBe(0);
+  });
+
+  it("não corrige DV quando a data de nascimento diverge", async () => {
+    const result = await analyzeDpStaffWorkbook(await workbookBuffer([
+      sourceRow({ "Matrícula": "100-1", "CPF": "529.982.247-25", "Nome": "Fulana Sintética" }),
+      sourceRow({ "Matrícula": "200-2", "CPF": "529.982.247-26", "Nome": "FULANA SINTÉTICA", "Nascimento": "11/03/1981" }),
+    ]));
+    expect(result.automaticDvCorrectionCandidates).toBe(0);
+  });
+
+  it("preserva matrícula alfanumérica na carga normalizada", async () => {
+    const rows = await parseDpStaffWorkbookAsync(await workbookBuffer([
+      sourceRow({ "Matrícula": "SM-MT/001-A" }),
+    ]));
+    const [parsed] = dpStaffRowsToParsed(rows);
+    expect(parsed?.raw["matricula_norm"]).toBe("SM-MT/001-A");
+  });
+
   it("preserva matrícula alfanumérica em vez de reduzi-la aos dígitos", () => {
     expect(normalizeDpRegistration("SM-MT/001-A")).toBe("SM-MT/001-A");
     expect(normalizeDpRegistration("61.725-3")).toBe("617253");
