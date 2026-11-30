@@ -5,7 +5,7 @@
  * - gpe: EXTERNAL_INTEGRATION_UNDEFINED — integração histórica sem contrato nem arquivo prometido; mantida só por compatibilidade.
  */
 import { normText, type ImportAdapter, type ParsedRow } from "./import-engine";
-import { analyzeDpStaffWorkbook, parseDpStaffWorkbookAsync, dpStaffRowsToParsed } from "./dp-staff-workbook";
+import { analyzeDpStaffWorkbook, applyDpStaffWorkbookFile, parseDpStaffWorkbookAsync, dpStaffRowsToParsed } from "./dp-staff-workbook";
 
 const censoEscolas: ImportAdapter = {
   id: "censo-matriz-escolas",
@@ -134,6 +134,7 @@ const dpStaffWorkbook: ImportAdapter = {
       `Possíveis correções inequívocas apenas nos dígitos verificadores: ${a.automaticDvCorrectionCandidates} registro(s); serão normalizadas no processamento seguro posterior.`,
     ];
   },
+  applyFile: applyDpStaffWorkbookFile,
   normalize(row) {
     const matricula = normText(row.raw["matricula_norm"]);
     const nome = normText(row.raw["nome"]);
