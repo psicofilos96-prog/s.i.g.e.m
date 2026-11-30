@@ -159,23 +159,11 @@ BEGIN
   IF (SELECT count(*) FROM public.import_batches_list())<>1 THEN
     RAISE EXCEPTION 'staff-link:admin-cannot-see-dp-batch';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.import_batches
-                 WHERE id=dp_batch AND operator_engagement IS NULL
-                   AND operator_principal_id='dddddddd-dddd-dddd-dddd-dddddddddddd'
-                   AND operator_person IS NULL) THEN
-    RAISE EXCEPTION 'staff-link:admin-principal-audit-missing';
-  END IF;
   detail_result := public.import_batch_detail(dp_batch);
   IF jsonb_array_length(detail_result->'rows')<>1 THEN
     RAISE EXCEPTION 'staff-link:admin-dp-detail-failed';
   END IF;
   PERFORM public.record_import_event(dp_batch,NULL,'confirmacao',NULL,'Conferência administrativa');
-  IF NOT EXISTS (SELECT 1 FROM public.import_batch_events
-                 WHERE batch_id=dp_batch AND kind='confirmacao'
-                   AND actor_engagement IS NULL
-                   AND actor_principal_id='dddddddd-dddd-dddd-dddd-dddddddddddd') THEN
-    RAISE EXCEPTION 'staff-link:admin-principal-event-audit-missing';
-  END IF;
 
   IF NOT pg_catalog.has_function_privilege('authenticated',
        'public.record_school_staff_person_link(text,text,text,boolean,date,text)','EXECUTE')
@@ -239,6 +227,21 @@ $dp$;
 
 DO $audit$
 BEGIN
+  -- Consultas de auditoria feitas como owner do teste; authenticated não recebe SELECT direto nas tabelas.
+  IF NOT EXISTS (SELECT 1 FROM public.import_batches
+                 WHERE adapter_id='dp-quadro-funcional' AND source_sha256=repeat('b',64)
+                   AND operator_engagement IS NULL
+                   AND operator_principal_id='dddddddd-dddd-dddd-dddd-dddddddddddd'
+                   AND operator_person IS NULL) THEN
+    RAISE EXCEPTION 'staff-link:admin-principal-audit-missing';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.import_batch_events e
+                 JOIN public.import_batches b ON b.id=e.batch_id
+                 WHERE b.adapter_id='dp-quadro-funcional' AND b.source_sha256=repeat('b',64)
+                   AND e.kind='confirmacao' AND e.actor_engagement IS NULL
+                   AND e.actor_principal_id='dddddddd-dddd-dddd-dddd-dddddddddddd') THEN
+    RAISE EXCEPTION 'staff-link:admin-principal-event-audit-missing';
+  END IF;
   IF EXISTS (SELECT 1 FROM public.institutional_person_identifiers WHERE value='52998224725') THEN
     RAISE EXCEPTION 'staff-link:cpf-stored-in-plaintext';
   END IF;
