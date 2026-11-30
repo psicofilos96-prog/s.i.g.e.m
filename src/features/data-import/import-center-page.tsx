@@ -36,8 +36,11 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
     if (!availableAdapters.some((item) => item.id === adapterId)) {
       setAdapterId(availableAdapters[0]!.id);
       setPreview(null);
+    } else if (canImportDp && initialAdapter === "dp-quadro-funcional" && adapterId !== initialAdapter) {
+      setAdapterId(initialAdapter);
+      setPreview(null);
     }
-  }, [availableAdapters, adapterId]);
+  }, [availableAdapters, adapterId, canImportDp, initialAdapter]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [sourceRef, setSourceRef] = useState("");
   const [busy, setBusy] = useState(false);
