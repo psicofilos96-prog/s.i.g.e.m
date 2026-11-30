@@ -117,7 +117,7 @@ BEGIN
   ) VALUES (
     _adapter_id,_adapter_version,pg_catalog.btrim(_source_name),_source_sha256,staged,
     jsonb_array_length(_rows),_reprocesses_id,nullif(pg_catalog.btrim(_source_ref),''),
-    auth.uid(),public.current_person_id(),g,principal
+    auth.uid(),CASE WHEN principal IS NULL THEN public.current_person_id()::text ELSE NULL END,g,principal
   ) RETURNING id INTO new_id;
   FOR r IN SELECT * FROM jsonb_array_elements(_rows) LOOP
     INSERT INTO public.import_batch_rows(batch_id,line_ref,raw,normalized,identity_key,outcome,reasons)
