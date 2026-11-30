@@ -51,6 +51,13 @@ const dateIso = (value: string | null): string | null => {
   return `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
 };
 
+export function normalizeDpRegistration(value: string | null | undefined): string {
+  const raw = (value ?? "").normalize("NFKC").trim().toLocaleUpperCase("pt-BR").replace(/\\s+/g, "");
+  // Matrículas numéricas com pontuação são comparáveis pelo conjunto de dígitos;
+  // códigos alfanuméricos preservam letras e separadores, nunca viram apenas os dígitos finais.
+  return /^[0-9.\\-/]+$/.test(raw) ? raw.replace(/\\D/g, "") : raw;
+}
+
 export function normalizeDpName(value: string | null | undefined): string {
   return (value ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "")
     .toLocaleLowerCase("pt-BR").replace(/[^\p{Letter}\p{Number}]+/gu, " ").trim().replace(/\s+/g, " ");
