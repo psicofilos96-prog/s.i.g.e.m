@@ -71,4 +71,19 @@ BEGIN
 END
 $test$;
 
+RESET ROLE;
+DO $dp$
+DECLARE failure text;
+BEGIN
+  BEGIN
+    INSERT INTO public.institutional_engagements(id,engagement_kind_id)
+    VALUES ('cccccccc-cccc-cccc-cccc-cccccccccccc','rh-profissionais-da-rede');
+    RAISE EXCEPTION 'staff-link:legacy-dp-role-was-created';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS failure = MESSAGE_TEXT;
+    IF failure NOT LIKE '%engagement:legacy-dp-role-disabled%' THEN RAISE; END IF;
+  END;
+END
+$dp$;
+
 COMMIT;
