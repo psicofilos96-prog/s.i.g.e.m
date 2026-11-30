@@ -14,11 +14,18 @@ CREATE TABLE public.school_staff_person_link_events (
   reason text,
   author_user_id uuid NOT NULL,
   author_person_id uuid NOT NULL,
-  authorizing_engagement_id uuid NOT NULL REFERENCES public.institutional_engagements(id),
+  authorizing_engagement_id uuid REFERENCES public.institutional_engagements(id),
+  authorizing_principal_id uuid REFERENCES public.institutional_sector_principals(id),
+  authorizing_sector_rules_version integer,
   capability_policy_id uuid REFERENCES public.capability_policies(id),
   capability_policy_version integer,
   recorded_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (logical_id, version)
+  UNIQUE (logical_id, version),
+  CHECK (
+    (authorizing_engagement_id IS NOT NULL AND authorizing_principal_id IS NULL AND capability_policy_id IS NOT NULL)
+    OR
+    (authorizing_engagement_id IS NULL AND authorizing_principal_id IS NOT NULL AND authorizing_sector_rules_version IS NOT NULL)
+  )
 );
 CREATE INDEX school_staff_person_link_events_school_person_idx
   ON public.school_staff_person_link_events(school_id, person_id, recorded_at DESC);
@@ -116,6 +123,8 @@ DECLARE
   logical uuid;
   current_event record;
   grant_record record;
+  authorizing_principal uuid;
+  sector_rules_version integer;
   new_id uuid;
   next_version integer := 1;
   person_ids uuid[];
@@ -132,9 +141,24 @@ BEGIN
   FROM public.effective_scope_capabilities(current_date) c
   WHERE c.capability_id='vincular-servidor-a-unidade'
     AND (c.scope_level='rede' OR (c.scope_level='escola' AND c.school_id=_school))
-  ORDER BY CASE WHEN c.scope_level='escola' AND c.school_id=_school THEN 0 ELSE 1 END
+  ORDER BY CASE WHEN c.engagement_id IS NOT NULL THEN 0 ELSE 1 END,
+           CASE WHEN c.scope_level='escola' AND c.school_id=_school THEN 0 ELSE 1 END
   LIMIT 1;
-  IF grant_record.engagement_id IS NULL THEN RAISE EXCEPTION 'staff:capability-missing'; END IF;
+  IF grant_record.engagement_id IS NULL THEN
+    authorizing_principal := public.current_principal_id(current_date);
+    SELECT g.rules_version INTO sector_rules_version
+    FROM public.sector_station_grants(current_date) g
+    WHERE g.principal_id=authorizing_principal
+      AND g.capability_id='vincular-servidor-a-unidade'
+      AND (g.scope_level='rede' OR (g.scope_level='escola' AND g.school_id=_school))
+    ORDER BY CASE WHEN g.scope_level='escola' AND g.school_id=_school THEN 0 ELSE 1 END
+    LIMIT 1;
+    IF authorizing_principal IS NULL OR sector_rules_version IS NULL THEN
+      RAISE EXCEPTION 'staff:capability-missing';
+    END IF;
+  ELSIF grant_record.policy_id IS NULL THEN
+    RAISE EXCEPTION 'staff:policy-snapshot-missing';
+  END IF;
   IF NOT public.technical_cpf_valid(c) THEN RAISE EXCEPTION 'staff:cpf-invalid'; END IF;
   IF NOT _active AND coalesce(pg_catalog.btrim(_reason),'')='' THEN
     RAISE EXCEPTION 'staff:unlink-reason-required';
@@ -174,11 +198,12 @@ BEGIN
   END IF;
   INSERT INTO public.school_staff_person_link_events(
     logical_id,version,supersedes_id,school_id,person_id,active,valid_from,reason,
-    author_user_id,author_person_id,authorizing_engagement_id,capability_policy_id,capability_policy_version
+    author_user_id,author_person_id,authorizing_engagement_id,authorizing_principal_id,
+    authorizing_sector_rules_version,capability_policy_id,capability_policy_version
   ) VALUES (
     logical,next_version,current_event.id,_school,pid,_active,coalesce(_valid_from,current_date),
     nullif(pg_catalog.btrim(_reason),''),auth.uid(),public.s_current_person(),grant_record.engagement_id,
-    grant_record.policy_id,grant_record.policy_version
+    authorizing_principal,sector_rules_version,grant_record.policy_id,grant_record.policy_version
   ) RETURNING id INTO new_id;
   RETURN QUERY SELECT new_id,pid,pname,reused,_active,next_version;
 END $$;
