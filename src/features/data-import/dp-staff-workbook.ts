@@ -169,7 +169,7 @@ export async function analyzeDpStaffWorkbook(buffer: ArrayBuffer): Promise<DpIde
     if (validValues.size !== 1 || names.size !== 1 || !valid.length || !invalid.length) continue;
     const canonicalName = [...names][0];
     const validBirthdays = new Set(valid.map((row) => row.nascimento));
-    const validPis = new Set(valid.map((row) => (row.pis ?? "").replace(/\D/g, ""));
+    const validPis = new Set(valid.map((row) => (row.pis ?? "").replace(/\D/g, "")));
     // Nome normalizado, nascimento e PIS precisam corroborar a identidade.
     // Sem os dois identificadores auxiliares, o caso permanece para conferência humana.
     if (validBirthdays.size !== 1 || ![...validBirthdays][0] || validPis.size !== 1 || ![...validPis][0]) continue;
