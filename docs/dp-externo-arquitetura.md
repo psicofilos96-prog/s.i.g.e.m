@@ -1,5 +1,10 @@
 # Integração com o Departamento Pessoal — fonte externa
 
+## Situação atual
+- Classe: **Referência vigente**. Descreve a fronteira de integração em vigor; regras técnicas detalhadas prevalecem nos `AGENTS.md`.
+- Atualização: decisão do proprietário de 2026-11-30; o DP é exclusivamente fonte externa de planilhas.
+
+
 ## Decisão vigente
 
 O Departamento Pessoal **não é um módulo do SIGEM**. Não existe login, perfil operacional, estação de trabalho ou fila de aprovação do DP dentro do sistema.
