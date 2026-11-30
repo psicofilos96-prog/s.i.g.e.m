@@ -142,7 +142,8 @@ CREATE FUNCTION public.current_person_id() RETURNS text LANGUAGE sql STABLE AS $
  SELECT current_setting('app.person_id',true)
 $fn$;
 CREATE FUNCTION public.import_grant() RETURNS uuid LANGUAGE sql STABLE AS $fn$
- SELECT 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid
+ SELECT CASE WHEN nullif(current_setting('app.principal_id',true),'') IS NOT NULL
+   THEN NULL::uuid ELSE 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid END
 $fn$;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
