@@ -18,7 +18,7 @@ function sourceRow(overrides: Record<string, string> = {}) {
     "QP/MEC": "QP-001", "Cargo": "Professor", "Função": "Docente", "Lotação": "Escola A",
     "Vínculo": "Estatutário", "No analítico": "", "Admissão": "01/02/2010",
     "Nascimento": "10/03/1980", "Pasta": "123", "Telefone": "22999999999", "E-mail": "privado@example.test",
-    "Estado civil": "", "CTPS": "123", "RG": "456", "CPF": "529.982.247-26", "PIS": "00000000000",
+    "Estado civil": "", "CTPS": "123", "RG": "456", "CPF": "529.982.247-26", "PIS": "12345678901",
     "Endereço": "Rua privada", "Bairro": "Centro", "Município": "Itaperuna", "CEP": "28300000",
     "UF": "RJ", "Permutado": "", "Permuta com": "", "Local da permuta": "", "Permuta desde": "", "Observações": "",
     ...overrides,
