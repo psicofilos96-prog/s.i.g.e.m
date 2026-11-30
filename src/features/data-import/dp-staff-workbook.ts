@@ -174,7 +174,7 @@ export async function analyzeDpStaffWorkbook(buffer: ArrayBuffer): Promise<DpIde
     // Sem os dois identificadores auxiliares, o caso permanece para conferência humana.
     if (validBirthdays.size !== 1 || ![...validBirthdays][0] || validPis.size !== 1) continue;
     const candidatePis = [...validPis][0] ?? "";
-    if (!/^\\d{11}$/.test(candidatePis) || /^(\\d)\\1{10}$/.test(candidatePis)) continue;
+    if (!/^\d{11}$/.test(candidatePis) || /^(\d)\1{10}$/.test(candidatePis)) continue;
     const canonicalBirth = [...validBirthdays][0];
     const canonicalPis = [...validPis][0];
     automaticDvCorrectionCandidates += invalid.filter((row) =>
