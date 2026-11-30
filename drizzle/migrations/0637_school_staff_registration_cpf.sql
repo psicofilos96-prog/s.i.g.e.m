@@ -13,7 +13,7 @@ CREATE TABLE public.school_staff_person_link_events (
   valid_from date NOT NULL DEFAULT current_date,
   reason text,
   author_user_id uuid NOT NULL,
-  author_person_id uuid NOT NULL,
+  author_person_id uuid,
   authorizing_engagement_id uuid REFERENCES public.institutional_engagements(id),
   authorizing_principal_id uuid REFERENCES public.institutional_sector_principals(id),
   authorizing_sector_rules_version integer,
@@ -55,8 +55,8 @@ DECLARE
   o text;
   links uuid[];
 BEGIN
-  IF auth.uid() IS NULL OR public.s_current_person() IS NULL THEN
-    RAISE EXCEPTION 'session:person-required';
+  IF auth.uid() IS NULL OR (public.s_current_person() IS NULL AND public.current_principal_id(current_date) IS NULL) THEN
+    RAISE EXCEPTION 'session:principal-required';
   END IF;
   IF NOT (
     public.has_school_capability('localizar-servidor-por-identificador',_school)
@@ -158,6 +158,8 @@ BEGIN
     END IF;
   ELSIF grant_record.policy_id IS NULL THEN
     RAISE EXCEPTION 'staff:policy-snapshot-missing';
+  ELSIF public.s_current_person() IS NULL THEN
+    RAISE EXCEPTION 'session:person-required-for-engagement';
   END IF;
   IF NOT public.technical_cpf_valid(c) THEN RAISE EXCEPTION 'staff:cpf-invalid'; END IF;
   IF NOT _active AND coalesce(pg_catalog.btrim(_reason),'')='' THEN
