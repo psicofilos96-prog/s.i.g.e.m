@@ -686,5 +686,8 @@
  "drizzle/migrations/0635_followup_record_deletion.sql": "e93060b5ed58da04e3decaecd479ab97d54d5d63591a4187375ea4d4f6ac9508",
  "drizzle/migrations/0636_docserv_school_test_staff_visibility.sql": "64b8c9ba933e55bf7091b8fa78317e406a576630044bfb10fe7cde2218f47cee"
 ,
+ "drizzle/migrations/0637_school_staff_registration_cpf.sql": "79792a1e4ff49c6422db183b95ecedb181d8af2a9fb6c56a06809fa5ea342c29",
+ "drizzle/migrations/0638_ciece_professional_network_staff_links.sql": "530f4c99db57d4ca0497192bb592ea8ff83e1362032cc1bb8dc22e7c830ba942",
+ "drizzle/migrations/0639_restrict_dp_staff_import_to_admin.sql": "c5b74ef75f5960c292d78951a79b7a32da96b828ae23607d951420e8a1224e94",
  "drizzle/migrations/0640_admin_dp_import_principal_audit.sql": "4e1b45f7becffee2fd089d48e2dc53dc2001388db171aa515f4e3e49cbba47dd"
 }
