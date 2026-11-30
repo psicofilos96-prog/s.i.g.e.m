@@ -166,10 +166,21 @@ BEGIN
                    AND r.scope_dimensions=ARRAY['network']::text[]) THEN
     RAISE EXCEPTION 'staff-link:administrator-import-capability-missing';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
+                 WHERE r.policy_id=current_policy AND r.engagement_kind_id='ciece-estatistica'
+                   AND r.capability_id='gerir-importacao-de-dados') THEN
+    RAISE EXCEPTION 'staff-link:ciece-general-import-capability-was-removed';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
+                 WHERE r.policy_id=current_policy AND r.engagement_kind_id='administrador-geral-do-sigem'
+                   AND r.capability_id='gerir-importacao-de-servidores-dp'
+                   AND r.scope_dimensions=ARRAY['network']::text[]) THEN
+    RAISE EXCEPTION 'staff-link:admin-dp-import-capability-missing';
+  END IF;
   IF EXISTS (SELECT 1 FROM public.capability_policy_rules r
              WHERE r.policy_id=current_policy AND r.engagement_kind_id IN ('ciece-estatistica','ciece-auditoria-coordenacao')
-               AND r.capability_id='gerir-importacao-de-dados') THEN
-    RAISE EXCEPTION 'staff-link:ciece-should-not-import-dp-file';
+               AND r.capability_id='gerir-importacao-de-servidores-dp') THEN
+    RAISE EXCEPTION 'staff-link:ciece-dp-import-capability-granted';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
                  WHERE r.policy_id=current_policy AND r.engagement_kind_id='secretaria-escolar'
@@ -190,4 +201,22 @@ BEGIN
   END IF;
 END
 $policy$;
+
+DO $dp_import$
+DECLARE failure text;
+BEGIN
+  PERFORM set_config('app.network_allowed','true',true);
+  PERFORM set_config('app.dp_import_allowed','false',true);
+  BEGIN
+    PERFORM public.assert_dp_staff_import_authority('dp-quadro-funcional');
+    RAISE EXCEPTION 'staff-link:non-admin-dp-import-was-accepted';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
+    IF failure NOT LIKE '%import:dp-staff-capability-required%' THEN RAISE; END IF;
+  END;
+  PERFORM public.assert_dp_staff_import_authority('resultado-avaliacao-institucional');
+  PERFORM set_config('app.dp_import_allowed','true',true);
+  PERFORM public.assert_dp_staff_import_authority('dp-quadro-funcional');
+END
+$dp_import$;
 COMMIT;
