@@ -13,13 +13,34 @@ import type { EventView } from "./import-engine";
 import { buildCenterPreview, buildCenterPreviewFromBinary, centerExceptionsCsv, compensableRows, downloadCsv, type CenterPreview } from "./import-center-view";
 import { idempotencyKey, provenanceLabel, importTooLarge, IMPORT_TOO_LARGE_TEXT } from "./import-kernel";
 import { formatDateTime } from "@/lib/academic-date";
+import { useSessionAuthority } from "@/features/authority/session-authority";
 import { groupByLogicalBatch, listTechnicalAdoptions, recognizeSource, reportedNumbers, type SourceRecognition, type TechnicalAdoption } from "./technical-adoptions";
 
 type Preview = CenterPreview & { adapter: ImportAdapter };
 
 export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string | undefined } = {}) {
-  const [adapterId, setAdapterId] = useState(initialAdapter && adapterById(initialAdapter) ? initialAdapter : IMPORT_ADAPTERS[0]!.id);
+  const authority = useSessionAuthority();
+  const canImportDp = authority.status === "signed-in"
+    && authority.capabilities.some((capability) => capability.capabilityId === "gerir-importacao-de-servidores-dp");
+  const availableAdapters = useMemo(
+    () => IMPORT_ADAPTERS.filter((item) => item.id !== "dp-quadro-funcional" || canImportDp),
+    [canImportDp],
+  );
+  const requestedAdapter = initialAdapter && adapterById(initialAdapter) ? initialAdapter : IMPORT_ADAPTERS[0]!.id;
+  const safeInitialAdapter = requestedAdapter === "dp-quadro-funcional" && !canImportDp
+    ? availableAdapters[0]!.id
+    : requestedAdapter;
+  const [adapterId, setAdapterId] = useState(safeInitialAdapter);
   const adapter = adapterById(adapterId)!;
+  useEffect(() => {
+    if (!availableAdapters.some((item) => item.id === adapterId)) {
+      setAdapterId(availableAdapters[0]!.id);
+      setPreview(null);
+    } else if (canImportDp && initialAdapter === "dp-quadro-funcional" && adapterId !== initialAdapter) {
+      setAdapterId(initialAdapter);
+      setPreview(null);
+    }
+  }, [availableAdapters, adapterId, canImportDp, initialAdapter]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [sourceRef, setSourceRef] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,6 +57,10 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
 
   async function onFile(f: File) {
     setMsg(null); setPreview(null);
+    if (adapter.id === "dp-quadro-funcional" && !canImportDp) {
+      setMsg("A planilha de servidores do DP só pode ser carregada pela Administração Geral.");
+      return;
+    }
     if (importTooLarge(f)) { setMsg(IMPORT_TOO_LARGE_TEXT); return; }
     try {
       const buf = await f.arrayBuffer();
@@ -52,6 +77,10 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
 
   async function stage() {
     if (!preview) return;
+    if (preview.adapter.id === "dp-quadro-funcional" && !canImportDp) {
+      setMsg("A planilha de servidores do DP só pode ser carregada pela Administração Geral.");
+      return;
+    }
     setBusy(true); setMsg(null);
     try {
       const r = await stageBatch({ adapterId: preview.adapter.id, adapterVersion: preview.adapter.version, sourceName: preview.fileName, sourceSha256: preview.sha, rows: preview.rows, reprocessesId: reprocessOf, sourceRef: sourceRef.trim() || null });
@@ -70,7 +99,7 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
         <h2 id="novo-lote" className="font-semibold">Novo lote{reprocessOf ? " (reprocessamento)" : ""}</h2>
         <label className="block text-sm">Formato
           <select className="mt-1 block w-full rounded border bg-background p-2" value={adapterId} onChange={(e) => { setAdapterId(e.target.value); setPreview(null); }}>
-            {IMPORT_ADAPTERS.map((a) => <option key={a.id} value={a.id}>{a.label}{a.layoutStatus === "leiaute-ausente" ? " — leiaute oficial ausente" : ""}</option>)}
+            {availableAdapters.map((a) => <option key={a.id} value={a.id}>{a.label}{a.layoutStatus === "leiaute-ausente" ? " — leiaute oficial ausente" : ""}</option>)}
           </select>
         </label>
         {adapter.layoutStatus === "leiaute-ausente" ? (

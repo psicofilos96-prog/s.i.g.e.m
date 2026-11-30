@@ -1719,11 +1719,20 @@
   ]
  },
  {
+  "id": "gerir-importacao-de-servidores-dp",
+  "module": "Gestão de Pessoas",
+  "firstMigration": "0639_restrict_dp_staff_import_to_admin.sql",
+  "scopes": [
+   "rede"
+  ]
+ },
+ {
   "id": "localizar-servidor-por-identificador",
   "module": "Gestão de Pessoas",
   "firstMigration": "0113_0113_s2_s4_year_transition_exact_lookup.sql",
   "scopes": [
-   "escola"
+   "escola",
+   "rede"
   ]
  },
  {
@@ -1739,7 +1748,8 @@
   "module": "Gestão de Pessoas",
   "firstMigration": "0113_0113_s2_s4_year_transition_exact_lookup.sql",
   "scopes": [
-   "escola"
+   "escola",
+   "rede"
   ]
  },
  {
@@ -1748,6 +1758,15 @@
   "firstMigration": "0289_final_sheet_rules_and_acts.sql",
   "scopes": [
    "escola"
+  ]
+ },
+ {
+  "id": "vincular-servidor-a-unidade",
+  "module": "Gestão de Pessoas",
+  "firstMigration": "0637_school_staff_registration_cpf.sql",
+  "scopes": [
+   "escola",
+   "rede"
   ]
  },
  {

@@ -37,7 +37,7 @@ export function FunctionalLifePage() {
   }, []);
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Departamento Pessoal" title="Profissionais da escola" description="Vínculos, lotações, férias e licenças dos servidores de cada escola." />
+      <PageHeader eyebrow="Profissionais" title="Registro funcional" description="Consulta governada de vínculos, lotações, exercícios e eventos funcionais." />
       {err ? <StatePanel tone="danger" title="Não foi possível abrir" description={err} />
         : !schools ? <SkeletonState label="Carregando" />
         : schools.length === 0 ? <EmptyState title="Sem acesso ao registro funcional" description="Sua conta ainda não pode consultar os servidores. Peça ao administrador do SIGEM." />

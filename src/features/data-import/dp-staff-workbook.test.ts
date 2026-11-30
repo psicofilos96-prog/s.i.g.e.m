@@ -18,7 +18,7 @@ function sourceRow(overrides: Record<string, string> = {}) {
     "QP/MEC": "QP-001", "Cargo": "Professor", "Função": "Docente", "Lotação": "Escola A",
     "Vínculo": "Estatutário", "No analítico": "", "Admissão": "01/02/2010",
     "Nascimento": "10/03/1980", "Pasta": "123", "Telefone": "22999999999", "E-mail": "privado@example.test",
-    "Estado civil": "", "CTPS": "123", "RG": "456", "CPF": "529.982.247-26", "PIS": "00000000000",
+    "Estado civil": "", "CTPS": "123", "RG": "456", "CPF": "529.982.247-26", "PIS": "12345678901",
     "Endereço": "Rua privada", "Bairro": "Centro", "Município": "Itaperuna", "CEP": "28300000",
     "UF": "RJ", "Permutado": "", "Permuta com": "", "Local da permuta": "", "Permuta desde": "", "Observações": "",
     ...overrides,
@@ -69,15 +69,28 @@ describe("adaptador XLSX da planilha DP", () => {
 
   it("identifica candidato inequívoco de correção de DV sem expor o CPF", async () => {
     const result = await analyzeDpStaffWorkbook(await workbookBuffer([
-      sourceRow({ "Matrícula": "100-1", "CPF": "529.982.247-25", "Nome": "Fulana Sintética" }),
-      sourceRow({ "Matrícula": "200-2", "CPF": "529.982.247-26", "Nome": "FULANA SINTÉTICA" }),
+      sourceRow({ "Matrícula": "100-1", "CPF": "529.982.247-25", "Nome": "Fulana Sintética", "PIS": "12345678901" }),
+      sourceRow({ "Matrícula": "200-2", "CPF": "529.982.247-26", "Nome": "FULANA SINTÉTICA", "PIS": "12345678901" }),
     ]));
     expect(result.automaticDvCorrectionCandidates).toBe(1);
     expect(JSON.stringify(result)).not.toContain("52998224725");
   });
 
-  it("preserva matrícula alfanumérica em vez de reduzi-la aos dígitos", () => {
+  it("preserva matrícula alfanumérica no staging e na chave de identidade", async () => {
+    const rows = await parseDpStaffWorkbookAsync(await workbookBuffer([
+      sourceRow({ "Matrícula": "SM-MT/001-A" }),
+    ]));
+    const [parsed] = dpStaffRowsToParsed(rows);
     expect(normalizeDpRegistration("SM-MT/001-A")).toBe("SM-MT/001-A");
     expect(normalizeDpRegistration("61.725-3")).toBe("617253");
+    expect(parsed?.raw["matricula_norm"]).toBe("SM-MT/001-A");
+  });
+
+  it("não sugere correção automática de DV sem nascimento e PIS coincidentes", async () => {
+    const result = await analyzeDpStaffWorkbook(await workbookBuffer([
+      sourceRow({ "Matrícula": "100-1", "CPF": "529.982.247-25", "Nome": "Fulana Sintética" }),
+      sourceRow({ "Matrícula": "200-2", "CPF": "529.982.247-26", "Nome": "FULANA SINTÉTICA", "PIS": "11111111111" }),
+    ]));
+    expect(result.automaticDvCorrectionCandidates).toBe(0);
   });
 });

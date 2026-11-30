@@ -1,42 +1,45 @@
-# DP — fronteira do SIGEM
+# Integração com o Departamento Pessoal — fonte externa
 
-## Situação atual (NDOCS.1, 2026-10-08)
-- Classe: **Referência vigente**. Descreve contrato/fluxo em vigor; regras detalhadas prevalecem nos `AGENTS.md`.
-- Em conflito, prevalecem os `AGENTS.md` e `sigem-documentacao-canonica.md`; o mapa é `mapa-documentacao-vigente.md`.
-- Atualização: decisão N12.1: DP administrativo é do SIGEM (fora só folha/previdência/pensão/consignações); a fronteira "DP externo" descrita aqui é histórica.
-- Revisão NDOCS.2 (2026-10-08): conteúdo conferido com HEAD (rotas, nomes de função/tabela, AGENTS, decisões); nenhuma contradição encontrada.
+## Situação atual
+- Classe: **Referência vigente**. Descreve a fronteira de integração em vigor; regras técnicas detalhadas prevalecem nos `AGENTS.md`.
+- Atualização: decisão do proprietário de 2026-11-30; o DP é exclusivamente fonte externa de planilhas.
 
 
-> **Correção N12.1 (2026-10-07), prevalece sobre o texto abaixo:** o DP administrativo é do SIGEM (vínculos, lotações, atos, eventos, férias/licenças, designações e PAD). Ficam fora só folha de pagamento, previdência, pensão e consignações. O texto da Frente BC abaixo é histórico.
+## Decisão vigente
 
-## Histórico — Frente BC (2026-10-06)
+O Departamento Pessoal **não é um módulo do SIGEM**. Não existe login, perfil operacional, estação de trabalho ou fila de aprovação do DP dentro do sistema.
 
-Decisão institucional vigente: RH/DP **não** é módulo operacional do SIGEM.
+O DP é exclusivamente a origem externa de planilhas periódicas de servidores. O SIGEM recebe esses arquivos por meio do ambiente de importação do Administrador.
 
-| Papel | Quem |
+## Responsabilidades
+
+| Agente | Responsabilidade no SIGEM |
 |---|---|
-| Autoridade funcional | Departamento Pessoal externo (sistema próprio) |
-| Fronteira de integração | Planilha oficial periódica do DP |
-| SIGEM | staging → validação → diff → versionamento → aplicação governada → consumo educacional |
+| Departamento Pessoal externo | Produzir e fornecer a planilha de origem. Não acessa o SIGEM. |
+| Administrador do SIGEM | Enviar a planilha, conferir a prévia, validar a importação e acompanhar a reconciliação. |
+| Secretaria Escolar | Vincular diretamente pessoas à própria unidade escolar, dentro das permissões da escola. |
+| CIECE | Utilizar o mesmo mecanismo de vinculação com abrangência de toda a rede municipal. |
+| SIGEM | Validar identidade, preservar matrículas distintas, manter histórico, auditoria e regras de autorização. |
 
-O SIGEM não administra vida funcional.
+Não existe etapa de encaminhamento, aprovação, atendimento ou recusa pelo DP.
 
-## Contrato da planilha
-DP_FILE_CONTRACT_PENDING / BLOCKED_BY_SOURCE_FILE. Nenhuma coluna é presumida (`dp-quadro-funcional` recusa parse).
-Até se saber se o arquivo é snapshot completo ou delta, ausência de pessoa **não** significa desligamento.
+## Regras de integridade
 
-## Separação obrigatória
-pessoa permanente ≠ vínculo funcional ≠ lotação administrativa ≠ presença educacional (`school_staff_presence`) ≠ atribuição/regência.
-Regência, turma, componente, horário e carga curricular nunca são inferidos do DP.
+- A ausência de uma matrícula em um arquivo não significa desligamento.
+- Uma pessoa pode possuir várias matrículas; a identidade é única, mas os registros funcionais permanecem independentes.
+- CPF é validado por módulo 11 e comparado por HMAC; não é armazenado em texto aberto no staging genérico.
+- Correção automática de dígitos verificadores exige coincidência da base de nove dígitos, nome normalizado e corroboradores independentes sem divergência. Casos insuficientes ficam para validação.
+- Lotação textual da planilha não é convertida automaticamente em escola. A correspondência exige reconciliação explícita.
+- A importação altera somente dados cuja origem é o arquivo do DP; não sobrescreve vínculos escolares, permissões, atribuições ou auditoria gerenciada pelo SIGEM.
 
-## Legado preservado
-Atuação `rh-profissionais-da-rede`, capability `manter-registro-funcional`, tabelas `professional_*` (0076/14.12) e a rota
-`/departamento-pessoal` ficam por compatibilidade histórica; a rota é só consulta. Migrations e políticas homologadas não foram
-reescritas. Nenhum desses itens é perfil operacional futuro.
+## Distinção dos registros
+
+Pessoa, matrícula/registro funcional, associação administrativa à unidade, lotação oficial, exercício e atribuição docente são entidades distintas. Vincular uma pessoa à escola não cria, por si só, vínculo empregatício, lotação oficial, cargo, exercício ou regência.
 
 ## GPE
-Não há decisão institucional de arquivo GPE. Fica EXTERNAL_INTEGRATION_UNDEFINED (sem contrato), fora das listas de arquivos aguardados.
 
-## N11.2.2 parte 2 (2026-10-07)
-- /departamento-pessoal ganhou "O que precisa de atenção (próximos 30 dias)": só términos DECLARADOS de vínculo/lotação (vencidos ou em até 30 dias); nada calculado; probatório/quinquênio/aposentadoria/acúmulo = DEPENDE_DECISAO. Descrição da página corrigida (DP administrativo no SIGEM).
-- Pendentes: transporte, infraestrutura, construtor de documentos, assistente de relatórios, UX NAE. Não passou: SUPPORT_MODULES_IMPLEMENTABLE_CORE_COMPLETE.
+Não há contrato institucional de integração GPE. O leiaute permanece indisponível e nenhum arquivo é presumido.
+
+## Fronteira de permissões
+
+A migração 0638 cria a versão 9 da política: a Administração recebe `gerir-importacao-de-dados` e a capacidade específica `gerir-importacao-de-servidores-dp`, ambas em escopo de rede. CIECE conserva a importação genérica de outras fontes, mas não recebe a capacidade específica para carregar, listar, consultar ou registrar eventos da planilha DP; a interface também oculta esse adaptador. O backend reforça a restrição nas RPCs de staging, listagem, detalhe e eventos (migração 0639). CIECE recebe localização e associação pessoa-unidade em escopo de rede; a Secretaria conserva o mesmo mecanismo no escopo da própria escola. A política vigente deixa de conceder capacidades ao tipo legado `rh-profissionais-da-rede`, e a migração 0637 impede novas atuações desse tipo. A aplicação no banco depende da implantação ordenada das migrações.

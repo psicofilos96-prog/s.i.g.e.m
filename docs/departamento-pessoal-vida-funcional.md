@@ -1,35 +1,42 @@
-# Dados funcionais do DP administrativo (migration 0076)
+# Registros funcionais e identidade profissional no SIGEM
 
-## Situação atual (NDOCS.1, 2026-10-08)
-- Classe: **Referência vigente**. Descreve contrato/fluxo em vigor; regras detalhadas prevalecem nos `AGENTS.md`.
-- Em conflito, prevalecem os `AGENTS.md` e `sigem-documentacao-canonica.md`; o mapa é `mapa-documentacao-vigente.md`.
-- Revisão NDOCS.2 (2026-10-08): corrigido — título e nota "DP externo" alinhados à decisão N12.1 (original preservado como histórico).
+## Situação atual
+- Classe: **Referência vigente**. Define as entidades e limites do domínio Profissionais; regras técnicas detalhadas prevalecem nos `AGENTS.md`.
+- Atualização: decisão do proprietário de 2026-11-30; não existe módulo, login ou perfil operacional de DP.
 
 
-> **Histórico (superado pela decisão N12.1):** o texto a seguir dizia que RH/DP não era módulo do SIGEM; hoje o DP administrativo é do SIGEM e ficam fora só folha, previdência, pensão e consignações. Texto original: RH/DP não é módulo do SIGEM. Ver `docs/dp-externo-arquitetura.md`. As tabelas abaixo são histórico preservado e destino de aplicação governada da planilha oficial, não cadastro operado no SIGEM.
+## Decisão vigente
 
-Rota: `/departamento-pessoal` (consulta por escola, validOn e knownAt).
+Não existe módulo, login ou perfil operacional de Departamento Pessoal no SIGEM. O Departamento Pessoal é uma fonte externa de planilhas. O Administrador importa os arquivos; a Secretaria Escolar e o CIECE mantêm diretamente as associações administrativas das pessoas às unidades, respeitando seus escopos.
 
-## Entidades distintas
-| Entidade | Fonte |
+A antiga rota `/departamento-pessoal` é apenas um redirecionamento de compatibilidade para `/profissionais`; não oferece uma estação de trabalho de DP.
+
+## Entidades que permanecem no domínio Profissionais
+
+| Entidade | Destino canônico |
 |---|---|
 | Pessoa | `institutional_persons` |
-| Vínculo (+ cargo, natureza) | `professional_functional_links` (14.12) — vários por pessoa, com vigência |
-| Lotação administrativa | `professional_postings` (14.12) |
-| Exercício / função exercida | `professional_exercises` (0076) |
-| Habilitação/especialidade | `professional_qualifications` (0076) — nunca concede capability |
-| Evento funcional (afastamento, retorno, cessão…) | `professional_functional_events`, natureza no catálogo `natureza-de-alteracao-funcional` |
-| Processo funcional | `professional_functional_processes` (0076) |
-| Atuação SIGEM (autorização) | `institutional_engagements` — só leitura aqui |
-| Documento/ato-fonte | `source_ref`/`originating_act_ref` opcionais |
+| Identificador civil | `institutional_person_identifiers` — CPF por HMAC |
+| Vínculo funcional e matrícula | `professional_functional_links` |
+| Lotação oficial | `professional_postings` |
+| Exercício/função exercida | `professional_exercises` |
+| Habilitação/especialidade | `professional_qualifications` |
+| Evento funcional | `professional_functional_events` |
+| Processo funcional | `professional_functional_processes` |
+| Associação administrativa pessoa-unidade | `school_staff_person_link_events` |
 
-Tudo é append-only (`forbid_mutation`), com versão base esperada, motivo de correção e revogação como nova versão.
+Essas entidades não são intercambiáveis. A associação administrativa à escola não cria vínculo empregatício nem lotação oficial. Cada matrícula continua sendo um registro funcional independente, mesmo quando pertence à mesma pessoa.
 
-## Pendente
-- Capabilities `manter-registro-funcional` / `consultar-registro-funcional` sem regra homologada.
-- Catálogos sem valores: `funcao`, `habilitacao-profissional`, `natureza-de-processo-funcional`, `natureza-de-alteracao-funcional`, `natureza-de-vinculo-funcional`, `cargo`, `situacao-funcional`.
-- `professional_postings.function_id` legado mistura função com lotação; a função exercida passa a ser registrada em `professional_exercises`.
-- Documentos funcionais: o motor documental atual é centrado no estudante; tipos funcionais exigem estender o sujeito da emissão.
-- Telas de `/profissionais` continuam sendo o laboratório sem login; formulários de gravação na nova página ainda não existem (gravação pelos RPCs).
-- Regência/horário já usam `institutional_engagements`; não há cópia de servidor.
-- Fora do escopo: folha, previdência, consignação, pagamento.
+## Governança e segurança
+
+- Escritas funcionais e escolares são realizadas por operações autorizadas e auditadas do SIGEM.
+- Secretaria Escolar atua somente na própria unidade.
+- CIECE tem abrangência de rede no mecanismo de vinculação.
+- O Administrador importa a fonte externa e administra a reconciliação; somente ele recebe `gerir-importacao-de-servidores-dp`.
+- O DP não participa de fluxos internos de aprovação.
+- Registros históricos são preservados; correções são novas versões ou eventos, não apagamentos silenciosos.
+- Ausência em arquivo de origem não encerra vínculo automaticamente.
+
+## Limites
+
+Folha de pagamento, previdência, pensão e consignações permanecem fora do SIGEM. Catálogos e atos oficiais continuam sujeitos às regras de homologação aplicáveis; a importação não inventa cargos, funções ou lotações.

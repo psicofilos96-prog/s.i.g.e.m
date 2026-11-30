@@ -63,6 +63,29 @@ export function normalizeDpName(value: string | null | undefined): string {
     .toLocaleLowerCase("pt-BR").replace(/[^\p{Letter}\p{Number}]+/gu, " ").trim().replace(/\s+/g, " ");
 }
 
+function stableIdentitySignature(row: DpStaffRow): string {
+  const raw = row.raw;
+  const cleanText = (value: string | null | undefined) =>
+    (value ?? "").normalize("NFKC").trim().toLocaleLowerCase("pt-BR").replace(/\s+/g, " ");
+  const digits = (value: string | null | undefined) => (value ?? "").replace(/\D/g, "");
+  return [
+    normalizeDpName(row.nome),
+    row.nascimento ?? "",
+    cleanText(raw["QP/MEC"]),
+    digits(raw["Telefone"]),
+    cleanText(raw["E-mail"]),
+    cleanText(raw["Estado civil"]),
+    normalizeDpName(raw["CTPS"]),
+    normalizeDpName(raw["RG"]),
+    digits(raw["PIS"]),
+    normalizeDpName(raw["Endereço"]),
+    normalizeDpName(raw["Bairro"]),
+    normalizeDpName(raw["Município"]),
+    digits(raw["CEP"]),
+    cleanText(raw["UF"]).toUpperCase(),
+  ].join("\u001f");
+}
+
 const cellText = (cell: ExcelJS.Cell): string | null => cell.text?.trim() || text(cell.value);
 
 export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<DpStaffRow[]> {
@@ -107,7 +130,7 @@ export function dpStaffRowsToParsed(rows: readonly DpStaffRow[]): ParsedRow[] {
     lineRef: `${DP_SHEET}:${i + 2}`,
     raw: {
       matricula: r.matricula,
-      matricula_norm: r.matricula.replace(/\D/g, ""),
+      matricula_norm: normalizeDpRegistration(r.matricula),
       nome: r.nome,
       nome_norm: normalizeDpName(r.nome),
       categoria: r.categoria,
@@ -165,13 +188,22 @@ export async function analyzeDpStaffWorkbook(buffer: ArrayBuffer): Promise<DpIde
     const valid = group.filter((row) => isValidCpf(row.cpf));
     const invalid = group.filter((row) => !isValidCpf(row.cpf));
     const validValues = new Set(valid.map((row) => row.cpf));
-    const names = new Set(valid.map((row) => normalizeDpName(row.nome)));
+    const names = new Set(group.map((row) => normalizeDpName(row.nome)));
     if (validValues.size !== 1 || names.size !== 1 || !valid.length || !invalid.length) continue;
-    const canonicalName = [...names][0];
-    automaticDvCorrectionCandidates += invalid.filter((row) => normalizeDpName(row.nome) === canonicalName).length;
+
+    // A sugestão só é inequívoca quando TODOS os dados pessoais estáveis coincidem
+    // entre os registros com o mesmo prefixo de CPF. Dados funcionais (matrícula,
+    // cargo, função, lotação, vínculo e admissão) podem legitimamente variar.
+    const signatures = new Set(group.map(stableIdentitySignature));
+    if (signatures.size !== 1) continue;
+    const canonical = valid[0];
+    if (!canonical?.nascimento) continue;
+    const canonicalPis = (canonical.pis ?? "").replace(/\D/g, "");
+    if (!/^\d{11}$/.test(canonicalPis) || /^(\d)\1{10}$/.test(canonicalPis)) continue;
+    automaticDvCorrectionCandidates += invalid.length;
   }
   return {
-    rows: rows.length, uniqueRegistrations: new Set(rows.map((row) => row.matricula.replace(/\D/g, ""))).size,
+    rows: rows.length, uniqueRegistrations: new Set(rows.map((row) => normalizeDpRegistration(row.matricula))).size,
     validCpfRows, invalidCpfRows, missingCpfRows, repeatedCpfGroups, repeatedCpfRows,
     harmlessNameVariantGroups, nameConflictGroups, automaticDvCorrectionCandidates,
   };

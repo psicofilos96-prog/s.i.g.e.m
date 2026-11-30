@@ -5,5 +5,5 @@ export const Route = createFileRoute("/profissionais")({ component: Professional
 function ProfessionalsLayout() {
   const path = useRouterState({ select: (r) => r.location.pathname });
   if (/^\/profissionais\/novo\/?$/.test(path) || /^\/profissionais\/?$/.test(path)) return <Outlet />;
-  return <DemoOnlyRoute what="Esta consulta detalhada ainda usa dados demonstrativos." real="/departamento-pessoal" realLabel="Abrir a vida funcional (DP)">{() => <Outlet />}</DemoOnlyRoute>;
+  return <DemoOnlyRoute what="Esta consulta detalhada ainda usa dados demonstrativos." real="/profissionais" realLabel="Abrir Profissionais">{() => <Outlet />}</DemoOnlyRoute>;
 }

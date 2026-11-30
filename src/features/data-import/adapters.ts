@@ -135,7 +135,7 @@ const dpStaffWorkbook: ImportAdapter = {
     ];
   },
   normalize(row) {
-    const matricula = normText(row.raw["matricula_norm"])?.replace(/\\D/g, "") ?? null;
+    const matricula = normText(row.raw["matricula_norm"]);
     const nome = normText(row.raw["nome"]);
     const problems: string[] = [];
     if (!matricula) problems.push("Matrícula ausente ou inválida.");

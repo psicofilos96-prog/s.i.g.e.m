@@ -25,7 +25,7 @@ export type MetricDefinition = Readonly<{
   compute(ctx: Ctx): Promise<MetricResult>;
 }>;
 
-export type PerspectiveId = "secretaria" | "departamento-pessoal" | "alimentacao" | "pessoal";
+export type PerspectiveId = "secretaria" | "profissionais" | "alimentacao" | "pessoal";
 
 export type CapabilityRow = Readonly<{ capability_id: string; scope_level: string; school_id: string | null; policy_id: string | null; engagement_id?: string | null }>;
 

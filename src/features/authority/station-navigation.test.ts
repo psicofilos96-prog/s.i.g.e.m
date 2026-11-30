@@ -13,6 +13,13 @@ describe("BQ.1 Lote 2 — isolamento de navegação por estação", () => {
     expect(stationAllowsPath("secretaria_escolar", "/ciece")).toBe(false);
     expect(stationAllowsPath("secretaria_escolar", "/alimentacao-escolar")).toBe(false);
   });
+  it("Secretaria e CIECE acessam a associação de servidores dentro de suas rotas", () => {
+    expect(stationAllowsPath("secretaria_escolar", "/profissionais/novo")).toBe(true);
+    expect(stationAllowsPath("ciece", "/profissionais/novo")).toBe(true);
+    expect(stationAllowsPath("ciece", "/importacoes")).toBe(true);
+    expect(stationAllowsPath("secretaria_escolar", "/importacoes")).toBe(false);
+    expect(stationAllowsPath("supervisao", "/profissionais/novo")).toBe(false);
+  });
   it("Secretaria abre a ficha longitudinal a partir do cadastro do estudante", () => {
     expect(stationAllowsPath("secretaria_escolar", "/ficha-longitudinal/estudante-123")).toBe(true);
     expect(stationAllowsPath("ciece", "/ficha-longitudinal/estudante-123")).toBe(false);
