@@ -197,8 +197,9 @@ export async function analyzeDpStaffWorkbook(buffer: ArrayBuffer): Promise<DpIde
     const signatures = new Set(group.map(stableIdentitySignature));
     if (signatures.size !== 1) continue;
     const canonical = valid[0];
+    if (!canonical?.nascimento) continue;
     const canonicalPis = (canonical.pis ?? "").replace(/\D/g, "");
-    if (!canonical.nascimento || !/^\d{11}$/.test(canonicalPis) || /^(\d)\1{10}$/.test(canonicalPis)) continue;
+    if (!/^\d{11}$/.test(canonicalPis) || /^(\d)\1{10}$/.test(canonicalPis)) continue;
     automaticDvCorrectionCandidates += invalid.length;
   }
   return {
