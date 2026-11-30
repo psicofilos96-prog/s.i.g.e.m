@@ -18,6 +18,7 @@ describe("NPERM.3 — menu × rota × capacidade", () => {
     expect(navItemAllowed("/profissionais/novo", [cap("vincular-servidor-a-unidade")])).toBe(true);
     expect(navItemAllowed("/profissionais/novo", [cap("localizar-servidor-por-identificador")])).toBe(false);
     expect(navItemAllowed("/profissionais/novo", [])).toBe(false);
+    expect(navItemAllowed("/departamento-pessoal", [])).toBe(false);
   });
   it("mantém acesso à Gestão Escolar quando há competência própria, inclusive vínculo acumulado", () => {
     expect(pathAllowed({ status: "signed-in", capabilities: [cap("registrar-aula"), cap("consultar-supervisao-da-propria-escola")] }, "/gestao-escolar")).toBe(true);
