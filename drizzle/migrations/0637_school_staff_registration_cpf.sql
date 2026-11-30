@@ -1,22 +1,43 @@
--- 0637 — CPF na busca de servidores e solicitação de vinculação pela Secretaria Escolar.
--- A identidade é global; a escola registra solicitação. Vínculo funcional permanece sob competência do RH.
-CREATE TABLE public.school_staff_registration_requests (
+-- 0637 — Vinculação direta de pessoas às unidades escolares, sem fila de aprovação externa.
+-- DP é apenas fonte externa da planilha; não existe perfil, módulo ou etapa de aprovação DP.
+-- Esta relação identifica a presença administrativa de uma pessoa na unidade.
+-- Não cria nem altera vínculo funcional, cargo, exercício ou lotação oficial.
+
+CREATE TABLE public.school_staff_person_link_events (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ logical_id uuid NOT NULL,
+ version integer NOT NULL,
+ supersedes_id uuid REFERENCES public.school_staff_person_link_events(id),
  school_id text NOT NULL REFERENCES public.institutional_schools(id),
  person_id uuid NOT NULL REFERENCES public.institutional_persons(id),
- person_reused boolean NOT NULL,
- status text NOT NULL DEFAULT 'aguardando-rh' CHECK (status IN ('aguardando-rh','atendida','recusada')),
- author_user_id uuid NOT NULL, author_person_id uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+ active boolean NOT NULL,
+ valid_from date NOT NULL DEFAULT current_date,
+ reason text,
+ author_user_id uuid NOT NULL,
+ author_person_id uuid NOT NULL,
+ authorizing_engagement_id uuid NOT NULL REFERENCES public.institutional_engagements(id),
+ capability_policy_id uuid REFERENCES public.capability_policies(id),
+ capability_policy_version integer,
+ recorded_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE (logical_id, version)
 );
-CREATE INDEX school_staff_registration_requests_school_created_idx ON public.school_staff_registration_requests(school_id, created_at DESC);
-CREATE UNIQUE INDEX school_staff_registration_requests_pending_unique ON public.school_staff_registration_requests(school_id, person_id) WHERE status='aguardando-rh';
-COMMENT ON TABLE public.school_staff_registration_requests IS 'Solicitações escolares para inclusão/vinculação. Não cria vínculo funcional, lotação efetiva ou regência.';
-ALTER TABLE public.school_staff_registration_requests ENABLE ROW LEVEL SECURITY;
-GRANT SELECT ON public.school_staff_registration_requests TO authenticated;
-REVOKE INSERT,UPDATE,DELETE ON public.school_staff_registration_requests FROM anon,authenticated,service_role;
-CREATE POLICY school_staff_registration_requests_school_read ON public.school_staff_registration_requests FOR SELECT TO authenticated
- USING (public.has_school_capability('manter-lotacao-da-escola',school_id) OR public.has_school_capability('consultar-quadro-profissional-da-escola',school_id));
-CREATE TRIGGER school_staff_registration_requests_immutable BEFORE UPDATE OR DELETE ON public.school_staff_registration_requests FOR EACH ROW EXECUTE FUNCTION public.forbid_mutation();
+CREATE INDEX school_staff_person_link_events_school_person_idx
+ ON public.school_staff_person_link_events(school_id, person_id, recorded_at DESC);
+CREATE INDEX school_staff_person_link_events_logical_version_idx
+ ON public.school_staff_person_link_events(logical_id, version DESC);
+COMMENT ON TABLE public.school_staff_person_link_events IS
+ 'Histórico append-only de associação administrativa pessoa-unidade. Não substitui professional_functional_links nem professional_postings.';
+ALTER TABLE public.school_staff_person_link_events ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.school_staff_person_link_events TO authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.school_staff_person_link_events FROM anon, authenticated, service_role;
+CREATE POLICY school_staff_person_link_events_read ON public.school_staff_person_link_events FOR SELECT TO authenticated
+ USING (
+   public.has_school_capability('consultar-quadro-profissional-da-escola', school_id)
+   OR public.has_network_capability('gerir-importacao-de-dados')
+ );
+CREATE TRIGGER school_staff_person_link_events_immutable
+ BEFORE UPDATE OR DELETE ON public.school_staff_person_link_events
+ FOR EACH ROW EXECUTE FUNCTION public.forbid_mutation();
 
 CREATE OR REPLACE FUNCTION public.locate_professional_exact(_school text,_kind text,_value text)
 RETURNS TABLE(outcome text,person_id uuid,display_name text,functional_link_logical_ids uuid[])
@@ -24,7 +45,10 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
 DECLARE v text:=pg_catalog.regexp_replace(coalesce(_value,''),'[^0-9]','','g'); pids uuid[]; o text; links uuid[];
 BEGIN
  IF auth.uid() IS NULL OR public.s_current_person() IS NULL THEN RAISE EXCEPTION 'session:person-required'; END IF;
- IF NOT public.has_school_capability('localizar-servidor-por-identificador',_school) THEN RAISE EXCEPTION 'lookup:capability-missing'; END IF;
+ IF NOT (
+   public.has_school_capability('localizar-servidor-por-identificador',_school)
+   OR public.has_network_capability('gerir-importacao-de-dados')
+ ) THEN RAISE EXCEPTION 'lookup:capability-missing'; END IF;
  PERFORM public.s_lookup_guard('localizar-servidor',_school,_kind);
  IF _kind='cpf' THEN
   IF NOT public.technical_cpf_valid(v) THEN o:='entrada-invalida';
@@ -46,26 +70,78 @@ END $$;
 REVOKE ALL ON FUNCTION public.locate_professional_exact(text,text,text) FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.locate_professional_exact(text,text,text) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.request_school_staff_registration(_school text,_cpf text,_display_name text)
-RETURNS TABLE(request_id uuid,person_id uuid,display_name text,person_reused boolean,request_status text)
+CREATE OR REPLACE FUNCTION public.record_school_staff_person_link(
+ _school text,
+ _cpf text,
+ _display_name text,
+ _active boolean DEFAULT true,
+ _valid_from date DEFAULT current_date,
+ _reason text DEFAULT NULL
+)
+RETURNS TABLE(event_id uuid,person_id uuid,display_name text,person_reused boolean,link_active boolean,link_version integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
-DECLARE c text:=pg_catalog.regexp_replace(coalesce(_cpf,''),'[^0-9]','','g'); h text; pid uuid; reused boolean:=false; rid uuid; pname text;
+DECLARE
+ c text:=pg_catalog.regexp_replace(coalesce(_cpf,''),'[^0-9]','','g');
+ h text; pid uuid; pname text; reused boolean:=false; logical uuid; current_event record;
+ g record; new_id uuid; next_version integer:=1;
 BEGIN
  IF auth.uid() IS NULL OR public.s_current_person() IS NULL THEN RAISE EXCEPTION 'session:person-required'; END IF;
- IF NOT public.has_school_capability('manter-lotacao-da-escola',_school) OR NOT public.has_school_capability('localizar-servidor-por-identificador',_school) THEN RAISE EXCEPTION 'staff:capability-missing'; END IF;
+ SELECT c.engagement_id,c.policy_id,c.policy_version INTO g
+ FROM public.effective_scope_capabilities(current_date) c
+ WHERE c.policy_id IS NOT NULL AND (
+   (c.capability_id='manter-lotacao-da-escola' AND
+     (c.scope_level='rede' OR (c.scope_level='escola' AND c.school_id=_school)))
+   OR (c.capability_id='gerir-importacao-de-dados' AND c.scope_level='rede')
+ )
+ ORDER BY CASE WHEN c.capability_id='manter-lotacao-da-escola' AND c.school_id=_school THEN 0 ELSE 1 END
+ LIMIT 1;
+ IF g.engagement_id IS NULL THEN RAISE EXCEPTION 'staff:capability-missing'; END IF;
  IF NOT public.technical_cpf_valid(c) THEN RAISE EXCEPTION 'staff:cpf-invalid'; END IF;
- h:=public.technical_cpf_hmac(c); PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('person-id:'||h));
- SELECT i.person_id INTO pid FROM public.institutional_person_identifiers i WHERE i.identifier_kind='cpf-hmac' AND i.value=h;
+ IF _active AND coalesce(pg_catalog.btrim(_display_name),'')='' THEN
+   -- Nome é obrigatório somente para criar uma identidade ainda inexistente.
+   NULL;
+ END IF;
+ h:=public.technical_cpf_hmac(c);
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('person-id:'||h));
+ SELECT i.person_id INTO pid FROM public.institutional_person_identifiers i
+ WHERE i.identifier_kind='cpf-hmac' AND i.value=h;
  IF pid IS NULL THEN
-  IF coalesce(pg_catalog.btrim(_display_name),'')='' THEN RAISE EXCEPTION 'staff:name-required'; END IF;
-  INSERT INTO public.institutional_persons(display_name,actor_nature) VALUES(pg_catalog.btrim(_display_name),'pessoa-natural') RETURNING id INTO pid;
-  INSERT INTO public.institutional_person_identifiers(person_id,identifier_kind,value) VALUES(pid,'cpf-hmac',h);
- ELSE reused:=true; END IF;
+   IF coalesce(pg_catalog.btrim(_display_name),'')='' THEN RAISE EXCEPTION 'staff:name-required'; END IF;
+   INSERT INTO public.institutional_persons(display_name,actor_nature)
+   VALUES(pg_catalog.btrim(_display_name),'pessoa-natural') RETURNING id INTO pid;
+   INSERT INTO public.institutional_person_identifiers(person_id,identifier_kind,value)
+   VALUES(pid,'cpf-hmac',h);
+ ELSE
+   reused:=true;
+ END IF;
  SELECT p.display_name INTO pname FROM public.institutional_persons p WHERE p.id=pid;
- IF EXISTS(SELECT 1 FROM public.school_staff_registration_requests q WHERE q.school_id=_school AND q.person_id=pid AND q.status='aguardando-rh') THEN RAISE EXCEPTION 'staff:request-already-pending'; END IF;
- INSERT INTO public.school_staff_registration_requests(school_id,person_id,person_reused,author_user_id,author_person_id)
- VALUES(_school,pid,reused,auth.uid(),public.s_current_person()) RETURNING id INTO rid;
- RETURN QUERY SELECT rid,pid,pname,reused,'aguardando-rh'::text;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('school-staff:'||_school||':'||pid::text));
+ SELECT e.* INTO current_event FROM public.school_staff_person_link_events e
+ WHERE e.school_id=_school AND e.person_id=pid
+ ORDER BY e.recorded_at DESC,e.version DESC LIMIT 1;
+ IF current_event.id IS NOT NULL THEN
+   logical:=current_event.logical_id;
+   IF current_event.active=_active THEN
+     RETURN QUERY SELECT current_event.id,pid,pname,reused,current_event.active,current_event.version;
+     RETURN;
+   END IF;
+   next_version:=current_event.version+1;
+ ELSE
+   IF NOT _active THEN RAISE EXCEPTION 'staff:link-not-found'; END IF;
+   logical:=pg_catalog.gen_random_uuid();
+ END IF;
+ IF NOT _active AND coalesce(pg_catalog.btrim(_reason),'')='' THEN
+   RAISE EXCEPTION 'staff:unlink-reason-required';
+ END IF;
+ INSERT INTO public.school_staff_person_link_events(
+   logical_id,version,supersedes_id,school_id,person_id,active,valid_from,reason,
+   author_user_id,author_person_id,authorizing_engagement_id,capability_policy_id,capability_policy_version
+ )
+ VALUES (
+   logical,next_version,current_event.id,_school,pid,_active,coalesce(_valid_from,current_date),nullif(pg_catalog.btrim(_reason),''),
+   auth.uid(),public.s_current_person(),g.engagement_id,g.policy_id,g.policy_version
+ ) RETURNING id INTO new_id;
+ RETURN QUERY SELECT new_id,pid,pname,reused,_active,next_version;
 END $$;
-REVOKE ALL ON FUNCTION public.request_school_staff_registration(text,text,text) FROM PUBLIC,anon,service_role;
-GRANT EXECUTE ON FUNCTION public.request_school_staff_registration(text,text,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.record_school_staff_person_link(text,text,text,boolean,date,text) FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.record_school_staff_person_link(text,text,text,boolean,date,text) TO authenticated;
