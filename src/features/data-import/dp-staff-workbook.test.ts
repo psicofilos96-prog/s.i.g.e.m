@@ -1,0 +1,56 @@
+import ExcelJS from "exceljs";
+import { describe, expect, it } from "vitest";
+import { DP_HEADERS, DP_SHEET, dpStaffRowsToParsed, parseDpStaffWorkbookAsync } from "./dp-staff-workbook";
+
+async function workbookBuffer(rows: string[][]): Promise<ArrayBuffer> {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet(DP_SHEET);
+  sheet.addRow([...DP_HEADERS]);
+  rows.forEach((row) => sheet.addRow(row));
+  const buffer = await workbook.xlsx.writeBuffer();
+  return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
+}
+
+function sourceRow(overrides: Record<string, string> = {}) {
+  const values: Record<string, string> = {
+    "Matrícula": "1540-7", "Nome": "Cíntia Coelho Peres", "Categoria": "Efetivo",
+    "QP/MEC": "QP-001", "Cargo": "Professor", "Função": "Docente", "Lotação": "Escola A",
+    "Vínculo": "Estatutário", "No analítico": "", "Admissão": "01/02/2010",
+    "Nascimento": "10/03/1980", "Pasta": "123", "Telefone": "22999999999", "E-mail": "privado@example.test",
+    "Estado civil": "", "CTPS": "123", "RG": "456", "CPF": "143.303.717-30", "PIS": "12345678901",
+    "Endereço": "Rua privada", "Bairro": "Centro", "Município": "Itaperuna", "CEP": "28300000",
+    "UF": "RJ", "Permutado": "", "Permuta com": "", "Local da permuta": "", "Permuta desde": "", "Observações": "",
+    ...overrides,
+  };
+  return DP_HEADERS.map((header) => values[header] ?? "");
+}
+
+describe("adaptador XLSX da planilha DP", () => {
+  it("lê a aba e o leiaute real, normaliza datas e conserva matrícula", async () => {
+    const rows = await parseDpStaffWorkbookAsync(await workbookBuffer([sourceRow()]));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ matricula: "1540-7", nome: "Cíntia Coelho Peres", admissao: "2010-02-01", nascimento: "1980-03-10" });
+  });
+
+  it("recusa leiaute incompatível e matrícula duplicada", async () => {
+    const bad = new ExcelJS.Workbook();
+    bad.addWorksheet(DP_SHEET).addRow(["Nome", "Matrícula"]);
+    const b = await bad.xlsx.writeBuffer();
+    await expect(parseDpStaffWorkbookAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer)).rejects.toThrow("Colunas ausentes");
+
+    const dup = await workbookBuffer([sourceRow(), sourceRow({ "Matrícula": "15407" })]);
+    await expect(parseDpStaffWorkbookAsync(dup)).rejects.toThrow("Matrícula repetida");
+  });
+
+  it("não persiste CPF, PIS, contato ou endereço no staging genérico", async () => {
+    const rows = await parseDpStaffWorkbookAsync(await workbookBuffer([sourceRow()]));
+    const [parsed] = dpStaffRowsToParsed(rows);
+    const serialized = JSON.stringify(parsed);
+    expect(serialized).not.toContain("14330371730");
+    expect(serialized).not.toContain("12345678901");
+    expect(serialized).not.toContain("privado@example.test");
+    expect(serialized).not.toContain("Rua privada");
+    expect(parsed?.raw["cpf_status"]).toBe("invalido");
+    expect(parsed?.raw["matricula_norm"]).toBe("15407");
+  });
+});
