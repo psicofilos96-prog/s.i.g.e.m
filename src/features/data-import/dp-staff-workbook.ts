@@ -241,7 +241,7 @@ export async function applyDpStaffWorkbookFile(
     permuta_location: row.raw["Local da permuta"] ?? null,
     permuta_since: normalizeDpDate(row.raw["Permuta desde"] ?? null),
   }));
-  const filenameDate = /(20\\d{2}-\\d{2}-\\d{2})/.exec(context.sourceName)?.[1];
+  const filenameDate = /(20\d{2}-\d{2}-\d{2})/.exec(context.sourceName)?.[1];
   const referenceDate = filenameDate ?? new Date().toISOString().slice(0, 10);
   const response = await rpc("admin_import_dp_staff_snapshot", {
     _batch_id: context.batchId,
