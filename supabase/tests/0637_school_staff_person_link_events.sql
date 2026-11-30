@@ -321,7 +321,7 @@ BEGIN
     RAISE EXCEPTION 'staff-link:historical-dp-policy-was-not-preserved';
   END IF;
   IF public.current_sector_rules_version(current_date)<>9 THEN
-    RAISE EXCEPTION 'staff-link:sector-rules-v8-not-active';
+    RAISE EXCEPTION 'staff-link:sector-rules-v9-not-active';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
                  WHERE rules_version=9 AND station_code='ciece'
@@ -340,6 +340,11 @@ BEGIN
              WHERE rules_version=9 AND station_code='ciece'
                AND capability_id='gerir-importacao-de-dados') THEN
     RAISE EXCEPTION 'staff-link:ciece-sector-general-import-capability-granted';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
+                 WHERE rules_version=9 AND station_code='administracao_geral'
+                   AND capability_id='gerir-importacao-de-dados') THEN
+    RAISE EXCEPTION 'staff-link:admin-sector-general-import-capability-missing';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
                  WHERE rules_version=9 AND station_code='administracao_geral'
