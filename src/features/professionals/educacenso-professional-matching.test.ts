@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregateReport, stageProfessionals, validCpf, type SourceProfessionalRow } from "./educacenso-professional-matching";
+import { aggregateReport, normalizeProfessionalName, stageProfessionals, validCpf, type SourceProfessionalRow } from "./educacenso-professional-matching";
 
 // CPFs sintéticos válidos gerados apenas para teste (não pertencem a pessoas reais conhecidas).
 const A = "52998224725";
@@ -12,6 +12,29 @@ describe("matching de profissionais (sintético)", () => {
   it("valida CPF", () => {
     expect(validCpf(A)).toBe(true);
     expect(validCpf("11111111111")).toBe(false);
+  });
+  it("normaliza caixa e acentos sem separar a mesma pessoa", () => {
+    expect(normalizeProfessionalName("Cintia Coelho Peres")).toBe(normalizeProfessionalName("CÍNTIA COELHO PERES"));
+    expect(normalizeProfessionalName("  João   da-Silva ")).toBe("joao da silva");
+  });
+  it("corrige automaticamente apenas divergência inequívoca nos dígitos verificadores", () => {
+    const r = stageProfessionals({ fingerprint: fp, existing: [], knownIneps: known, rows: [
+      base({ locator: "s.xlsx!A!2", cpf: "14330371731", name: "Cintia Coelho Peres", functionalRegistration: "100" }),
+      base({ locator: "s.xlsx!A!3", cpf: "14330371730", name: "CÍNTIA COELHO PERES", functionalRegistration: "200" }),
+    ] });
+    expect(r.persons).toHaveLength(1);
+    expect(r.persons[0]!.links.map((link) => link.registration)).toEqual(["100", "200"]);
+    expect(r.issues.map((issue) => issue.code)).toContain("cpf-corrigido-automaticamente-por-dv");
+    expect(r.issues.map((issue) => issue.code)).not.toContain("cpf-invalido");
+  });
+  it("não corrige CPF inválido quando o nome normalizado não coincide", () => {
+    const r = stageProfessionals({ fingerprint: fp, existing: [], knownIneps: known, rows: [
+      base({ locator: "s.xlsx!A!2", cpf: "14330371731", name: "Cintia Coelho Peres", functionalRegistration: "100" }),
+      base({ locator: "s.xlsx!A!3", cpf: "14330371730", name: "Outra Pessoa", functionalRegistration: "200" }),
+    ] });
+    expect(r.persons).toHaveLength(1);
+    expect(r.issues.map((issue) => issue.code)).toContain("cpf-invalido");
+    expect(r.issues.map((issue) => issue.code)).not.toContain("cpf-corrigido-automaticamente-por-dv");
   });
   it("homônimos com CPFs distintos viram pessoas distintas; sem CPF não casa por nome", () => {
     const r = stageProfessionals({ fingerprint: fp, existing: [], knownIneps: known, rows: [
