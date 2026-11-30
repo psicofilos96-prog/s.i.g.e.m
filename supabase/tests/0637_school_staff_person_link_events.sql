@@ -147,6 +147,17 @@ BEGIN
     RAISE EXCEPTION 'staff-link:ciece-network-link-capability-missing';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
+                 WHERE r.policy_id=current_policy AND r.engagement_kind_id='administrador-geral-do-sigem'
+                   AND r.capability_id='gerir-importacao-de-dados'
+                   AND r.scope_dimensions=ARRAY['network']::text[]) THEN
+    RAISE EXCEPTION 'staff-link:administrator-import-capability-missing';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.capability_policy_rules r
+             WHERE r.policy_id=current_policy AND r.engagement_kind_id='ciece-estatistica'
+               AND r.capability_id='gerir-importacao-de-dados') THEN
+    RAISE EXCEPTION 'staff-link:ciece-should-not-import-dp-file';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
                  WHERE r.policy_id=current_policy AND r.engagement_kind_id='secretaria-escolar'
                    AND r.capability_id='manter-lotacao-da-escola'
                    AND r.scope_dimensions=ARRAY['school']::text[]) THEN
