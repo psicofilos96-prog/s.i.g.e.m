@@ -34,3 +34,7 @@ Pessoa, matrícula/registro funcional, associação administrativa à unidade, l
 ## GPE
 
 Não há contrato institucional de integração GPE. O leiaute permanece indisponível e nenhum arquivo é presumido.
+
+## Permissões de rede
+
+A migração 0638 cria a versão 9 da política de capacidades por decisão do proprietário: CIECE recebe, em escopo de rede, somente localização de servidor por identificador e manutenção da associação administrativa à unidade. A Secretaria conserva o mesmo mecanismo em escopo da própria escola. A política vigente deixa de conceder capacidades ao tipo legado `rh-profissionais-da-rede`, e a migração 0637 impede novas atuações desse tipo. A aplicação no banco depende da implantação ordenada das migrações.
