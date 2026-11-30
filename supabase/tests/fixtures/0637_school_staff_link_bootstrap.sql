@@ -31,7 +31,8 @@ CREATE TABLE public.institutional_engagements (
  scope_level text,
  school_id text
 );
-CREATE TABLE public.capability_policies (id uuid PRIMARY KEY);
+CREATE TABLE public.capability_policies (id uuid PRIMARY KEY, logical_policy_id text NOT NULL, version integer NOT NULL, supersedes_version_id uuid REFERENCES public.capability_policies(id), status text NOT NULL, valid_from date, valid_until date, homologated_at timestamptz, homologation_act_ref text, homologated_by uuid, homologation_origin text, created_at timestamptz DEFAULT now(), created_by uuid, UNIQUE(logical_policy_id,version));
+CREATE TABLE public.capability_policy_rules (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), policy_id uuid NOT NULL REFERENCES public.capability_policies(id), engagement_kind_id text NOT NULL, capability_id text NOT NULL, scope_dimensions text[] NOT NULL, UNIQUE(policy_id,engagement_kind_id,capability_id));
 CREATE TABLE public.exact_lookup_events (
  user_id uuid NOT NULL,purpose text NOT NULL,school_id text,identifier_kind text NOT NULL,outcome text NOT NULL,
  created_at timestamptz NOT NULL DEFAULT now()
