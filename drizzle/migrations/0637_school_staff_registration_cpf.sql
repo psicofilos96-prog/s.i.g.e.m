@@ -124,6 +124,10 @@ BEGIN
     RAISE EXCEPTION 'session:person-required';
   END IF;
   IF _active IS NULL THEN RAISE EXCEPTION 'staff:active-required'; END IF;
+  IF NOT (
+    public.has_network_capability('vincular-servidor-a-unidade')
+    OR public.has_school_capability('vincular-servidor-a-unidade',_school)
+  ) THEN RAISE EXCEPTION 'staff:capability-missing'; END IF;
   SELECT c.engagement_id,c.policy_id,c.policy_version INTO grant_record
   FROM public.effective_scope_capabilities(current_date) c
   WHERE c.capability_id='vincular-servidor-a-unidade'
