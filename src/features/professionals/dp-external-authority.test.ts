@@ -11,6 +11,11 @@ describe("BC — DP externo é a autoridade funcional", () => {
     expect(read("src/features/institutional-admin/general-admin.ts")).not.toMatch(/\(RH\)/);
     expect(read("docs/guias-por-perfil-ba.md")).not.toMatch(/^\| RH \|/m);
   });
+  it("a rota histórica de DP redireciona e não mantém uma tela operacional", () => {
+    const route = read("src/routes/departamento-pessoal.tsx");
+    expect(route).toContain('redirect({ to: "/profissionais" })');
+    expect(route).not.toContain("FunctionalLifePage");
+  });
   it("readiness não exige perfil RH e DP fica bloqueado sem contrato", () => {
     expect(JSON.stringify(ITEMS)).not.toMatch(/\bRH\b/);
     const dp = evaluate({}).find((s) => s.id === "dp")!;
