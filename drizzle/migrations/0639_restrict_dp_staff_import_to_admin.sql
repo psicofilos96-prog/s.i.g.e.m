@@ -1,6 +1,22 @@
 -- 0639 — A planilha DP é restrita à Administração Geral, mesmo quando outros setores
 -- possuem a capacidade genérica de importar dados para seus próprios módulos.
 
+-- A autorização de contas setoriais vem de sector_station_rules, não da política
+-- de atuações individuais. Versiona o escopo de rede do CIECE e o escopo escolar
+-- da Secretaria, além da permissão DP exclusiva da Administração Geral.
+INSERT INTO public.sector_station_rule_versions(rules_version,status,valid_from,decision_ref)
+VALUES (8,'homologated',DATE '2026-11-30','decisao-proprietario-2026-11-30-associacao-servidores-dp');
+INSERT INTO public.sector_station_rules(rules_version,station_code,capability_id,decision_ref)
+SELECT 8,station_code,capability_id,'decisao-proprietario-2026-11-30-associacao-servidores-dp'
+FROM public.sector_station_rules WHERE rules_version=7;
+INSERT INTO public.sector_station_rules(rules_version,station_code,capability_id,decision_ref)
+VALUES
+ (8,'ciece','localizar-servidor-por-identificador','decisao-proprietario-2026-11-30-associacao-servidores-dp'),
+ (8,'ciece','vincular-servidor-a-unidade','decisao-proprietario-2026-11-30-associacao-servidores-dp'),
+ (8,'secretaria_escolar','vincular-servidor-a-unidade','decisao-proprietario-2026-11-30-associacao-servidores-dp'),
+ (8,'administracao_geral','vincular-servidor-a-unidade','decisao-proprietario-2026-11-30-associacao-servidores-dp'),
+ (8,'administracao_geral','gerir-importacao-de-servidores-dp','decisao-proprietario-2026-11-30-associacao-servidores-dp');
+
 CREATE OR REPLACE FUNCTION public.assert_dp_staff_import_authority(_adapter_id text)
 RETURNS void
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' AS $
