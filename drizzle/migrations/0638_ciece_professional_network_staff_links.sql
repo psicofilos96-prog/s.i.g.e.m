@@ -12,7 +12,7 @@ ON CONFLICT (capability_id) DO NOTHING;
 DO $migration$
 DECLARE
   base_policy uuid;
-  new_policy uuid;
+  new_policy uuid := gen_random_uuid();
   base_count integer;
   copied_count integer;
   added_count integer;
@@ -39,9 +39,8 @@ BEGIN
   IF base_count<1 THEN RAISE EXCEPTION 'staff-link:policy-v8-empty'; END IF;
 
   INSERT INTO public.capability_policies(
-    logical_policy_id,version,supersedes_version_id,status
-  ) VALUES ('politica-capacidades-diario',9,base_policy,'draft')
-  RETURNING id INTO new_policy;
+    id,logical_policy_id,version,supersedes_version_id,status
+  ) VALUES (new_policy,'politica-capacidades-diario',9,base_policy,'draft');
 
   INSERT INTO public.capability_policy_rules(policy_id,engagement_kind_id,capability_id,scope_dimensions)
   SELECT new_policy,r.engagement_kind_id,r.capability_id,r.scope_dimensions
