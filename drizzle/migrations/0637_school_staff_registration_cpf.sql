@@ -109,6 +109,7 @@ BEGIN
     public.has_network_capability('vincular-servidor-a-unidade')
     OR public.has_school_capability('vincular-servidor-a-unidade',_school)
   ) THEN RAISE EXCEPTION 'staff-link:capability-missing'; END IF;
+  IF _active IS NULL THEN RAISE EXCEPTION 'staff-link:active-required'; END IF;
   IF NOT public.technical_cpf_valid(c) THEN RAISE EXCEPTION 'staff-link:cpf-invalid'; END IF;
   h := public.technical_cpf_hmac(c);
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('person-id:'||h));
