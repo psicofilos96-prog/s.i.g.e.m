@@ -56,6 +56,9 @@ BEGIN
     IF failure NOT LIKE '%staff:capability-missing%' THEN RAISE; END IF;
   END;
 
+  -- Reabre somente a leitura de rede para a asserção agregada; a tentativa de escrita
+  -- sem autorização já foi rejeitada acima.
+  PERFORM set_config('app.network_allowed','true',true);
   IF (SELECT count(*) FROM public.school_staff_person_link_events) <> 3 THEN
     RAISE EXCEPTION 'staff-link:unexpected-event-count';
   END IF;
