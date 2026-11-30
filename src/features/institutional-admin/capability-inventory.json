@@ -1719,6 +1719,14 @@
   ]
  },
  {
+  "id": "gerir-importacao-de-servidores-dp",
+  "module": "Gestão de Pessoas",
+  "firstMigration": "0639_restrict_dp_staff_import_to_admin.sql",
+  "scopes": [
+   "rede"
+  ]
+ },
+ {
   "id": "localizar-servidor-por-identificador",
   "module": "Gestão de Pessoas",
   "firstMigration": "0113_0113_s2_s4_year_transition_exact_lookup.sql",
