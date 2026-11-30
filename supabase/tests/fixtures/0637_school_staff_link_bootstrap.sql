@@ -62,7 +62,7 @@ LANGUAGE sql STABLE AS $$
 $$;
 CREATE FUNCTION public.has_network_capability(_capability text) RETURNS boolean
 LANGUAGE sql STABLE AS $$
- SELECT current_setting('app.network_allowed',true)='true' AND _capability IN ('manter-lotacao-da-escola','localizar-servidor-por-identificador','consultar-quadro-profissional-da-rede')
+ SELECT current_setting('app.network_allowed',true)='true' AND _capability IN ('manter-lotacao-da-escola','localizar-servidor-por-identificador','localizar-servidor-por-identificador')
 $$;
 CREATE FUNCTION public.effective_scope_capabilities(_on date DEFAULT current_date)
 RETURNS TABLE(
