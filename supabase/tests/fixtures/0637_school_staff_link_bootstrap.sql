@@ -44,7 +44,16 @@ CREATE TABLE public.professional_functional_links (
 
 INSERT INTO public.institutional_schools(id) VALUES ('school-1'),('school-2');
 INSERT INTO public.institutional_engagements(id,engagement_kind_id) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','secretaria-escolar');
-INSERT INTO public.capability_policies(id) VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+INSERT INTO public.capability_policies(id,logical_policy_id,version,status,valid_from,homologation_origin)
+VALUES ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','politica-capacidades-diario',8,'homologated','2026-10-05','decisao-do-proprietario');
+INSERT INTO public.capability_policy_rules(policy_id,engagement_kind_id,capability_id,scope_dimensions)
+VALUES
+ ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','administrador-geral-do-sigem','localizar-servidor-por-identificador',ARRAY['network']::text[]),
+ ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','administrador-geral-do-sigem','manter-lotacao-da-escola',ARRAY['network']::text[]),
+ ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','secretaria-escolar','localizar-servidor-por-identificador',ARRAY['school']::text[]),
+ ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','secretaria-escolar','manter-lotacao-da-escola',ARRAY['school']::text[]),
+ ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','rh-profissionais-da-rede','consultar-registro-funcional',ARRAY['network']::text[]),
+ ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','rh-profissionais-da-rede','manter-registro-funcional',ARRAY['network']::text[]);
 
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
