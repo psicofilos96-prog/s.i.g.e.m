@@ -86,4 +86,57 @@ BEGIN
 END
 $dp$;
 
+DO $policy$
+DECLARE current_policy uuid; current_version integer; origin text;
+BEGIN
+  SELECT p.id,p.version,p.homologation_origin
+    INTO current_policy,current_version,origin
+  FROM public.capability_policies p
+  WHERE p.logical_policy_id='politica-capacidades-diario'
+    AND p.status='homologated'
+    AND NOT EXISTS (
+      SELECT 1 FROM public.capability_policies successor
+      WHERE successor.supersedes_version_id=p.id AND successor.status='homologated'
+    )
+  ORDER BY p.version DESC LIMIT 1;
+
+  IF current_version <> 9 OR origin <> 'decisao-do-proprietario' THEN
+    RAISE EXCEPTION 'staff-link:ciece-policy-version-not-active';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.capability_policy_rules r
+             WHERE r.policy_id=current_policy AND r.engagement_kind_id='rh-profissionais-da-rede') THEN
+    RAISE EXCEPTION 'staff-link:legacy-dp-profile-still-in-current-policy';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
+                 WHERE r.policy_id=current_policy AND r.engagement_kind_id='ciece-estatistica'
+                   AND r.capability_id='localizar-servidor-por-identificador'
+                   AND r.scope_dimensions=ARRAY['network']::text[]) THEN
+    RAISE EXCEPTION 'staff-link:ciece-network-lookup-capability-missing';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
+                 WHERE r.policy_id=current_policy AND r.engagement_kind_id='ciece-estatistica'
+                   AND r.capability_id='manter-lotacao-da-escola'
+                   AND r.scope_dimensions=ARRAY['network']::text[]) THEN
+    RAISE EXCEPTION 'staff-link:ciece-network-link-capability-missing';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
+                 WHERE r.policy_id=current_policy AND r.engagement_kind_id='secretaria-escolar'
+                   AND r.capability_id='manter-lotacao-da-escola'
+                   AND r.scope_dimensions=ARRAY['school']::text[]) THEN
+    RAISE EXCEPTION 'staff-link:secretariat-school-scope-was-not-preserved';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
+                 WHERE r.policy_id=current_policy AND r.engagement_kind_id='administrador-geral-do-sigem'
+                   AND r.capability_id='manter-lotacao-da-escola'
+                   AND r.scope_dimensions=ARRAY['network']::text[]) THEN
+    RAISE EXCEPTION 'staff-link:administrator-network-scope-was-not-preserved';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
+                 WHERE r.engagement_kind_id='rh-profissionais-da-rede'
+                   AND r.policy_id='8a903ea8-7c37-4dc6-9730-7299dad11fc6') THEN
+    RAISE EXCEPTION 'staff-link:historical-dp-policy-was-not-preserved';
+  END IF;
+END
+$policy$;
+
 COMMIT;
