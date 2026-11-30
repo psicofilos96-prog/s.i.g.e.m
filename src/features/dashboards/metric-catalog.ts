@@ -29,11 +29,11 @@ const enrollments: MetricDefinition = {
 };
 
 const postings: MetricDefinition = {
-  id: "lotacoes-vigentes", version: 1, label: "Pessoas com lotação vigente", perspective: "departamento-pessoal",
+  id: "lotacoes-vigentes", version: 1, label: "Pessoas com lotação vigente", perspective: "profissionais",
   definition: "Pessoas com ao menos uma lotação vigente na escola na data (vínculos múltiplos contam uma vez).",
   formula: "contagem distinta de pessoas em functionalPicture(escola, data, knownAt) com lotação 'vigente'",
   source: "professional_functional_links + professional_postings", granularity: "escola × dia", scope: "escola",
-  capabilities: ["consultar-registro-funcional"], freshnessMs: 5 * 60_000, drillRoute: "/departamento-pessoal",
+  capabilities: ["consultar-registro-funcional"], freshnessMs: 5 * 60_000, drillRoute: "/profissionais",
   async compute(c) {
     const pr = await readPages<any>((a, b) => db.from("professional_postings").select("*").eq("school_id", school(c)).order("id").range(a, b), 20000);
     if (pr.error) throw new Error(pr.error.message);
