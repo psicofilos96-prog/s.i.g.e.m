@@ -22,7 +22,15 @@ CREATE TABLE public.institutional_person_identifiers (
  value text NOT NULL,
  UNIQUE(identifier_kind,value)
 );
-CREATE TABLE public.institutional_engagements (id uuid PRIMARY KEY);
+CREATE TABLE public.institutional_engagements (
+ id uuid PRIMARY KEY,
+ engagement_kind_id text NOT NULL,
+ person_id uuid,
+ valid_from date DEFAULT current_date,
+ valid_until date,
+ scope_level text,
+ school_id text
+);
 CREATE TABLE public.capability_policies (id uuid PRIMARY KEY);
 CREATE TABLE public.exact_lookup_events (
  user_id uuid NOT NULL,purpose text NOT NULL,school_id text,identifier_kind text NOT NULL,outcome text NOT NULL,
@@ -34,7 +42,7 @@ CREATE TABLE public.professional_functional_links (
 );
 
 INSERT INTO public.institutional_schools(id) VALUES ('school-1'),('school-2');
-INSERT INTO public.institutional_engagements(id) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+INSERT INTO public.institutional_engagements(id,engagement_kind_id) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','secretaria-escolar');
 INSERT INTO public.capability_policies(id) VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
 
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
