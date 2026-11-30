@@ -56,7 +56,9 @@ export function normalizeDpName(value: string | null | undefined): string {
     .toLocaleLowerCase("pt-BR").replace(/[^\p{Letter}\p{Number}]+/gu, " ").trim().replace(/\s+/g, " ");
 }
 
-const cellText = (cell: ExcelJS.Cell): string | null => cell.text?.trim() || text(cell.value);\n\nexport async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<DpStaffRow[]> {
+const cellText = (cell: ExcelJS.Cell): string | null => cell.text?.trim() || text(cell.value);
+
+export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<DpStaffRow[]> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
   const sheet = workbook.getWorksheet(DP_SHEET);
