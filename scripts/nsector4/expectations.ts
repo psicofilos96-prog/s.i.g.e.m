@@ -7,7 +7,7 @@ export const PATHS = [
   "/", "/ajuda", "/calendario-escolar", "/ciece", "/supervisao-escolar", "/alimentacao-escolar", "/avaliacao-desempenho",
   "/secretaria", "/alunos", "/turmas", "/enturmacoes", "/matriculas/nova", "/documentos-escolares", "/direcao", "/gestao-escolar",
   "/profissionais", "/orientacao", "/planejamento", "/horarios", "/mapa-estatistico", "/mapa-estatistico-rede", "/paineis",
-  "/relatorios", "/qualidade-dos-dados", "/censo-escolar", "/unidades", "/diario", "/departamento-pessoal",
+  "/relatorios", "/qualidade-dos-dados", "/censo-escolar", "/unidades", "/diario",
   "/administracao", "/administracao-geral", "/central-de-acessos", "/regras-institucionais", "/matrizes-curriculares",
 ];
 if (process.argv.includes("--menu")) {
