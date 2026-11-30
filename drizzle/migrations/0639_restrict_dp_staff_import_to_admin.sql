@@ -19,13 +19,13 @@ VALUES
 
 CREATE OR REPLACE FUNCTION public.assert_dp_staff_import_authority(_adapter_id text)
 RETURNS void
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' AS $
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
 BEGIN
   IF _adapter_id='dp-quadro-funcional'
      AND NOT public.has_network_capability('gerir-importacao-de-servidores-dp') THEN
     RAISE EXCEPTION 'import:dp-staff-capability-required';
   END IF;
-END $$;
+END $fn$;
 REVOKE ALL ON FUNCTION public.assert_dp_staff_import_authority(text) FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE OR REPLACE FUNCTION public.stage_import_batch(
