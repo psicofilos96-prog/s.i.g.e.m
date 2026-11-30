@@ -17,7 +17,7 @@ function sourceRow(overrides: Record<string, string> = {}) {
     "QP/MEC": "QP-001", "Cargo": "Professor", "Função": "Docente", "Lotação": "Escola A",
     "Vínculo": "Estatutário", "No analítico": "", "Admissão": "01/02/2010",
     "Nascimento": "10/03/1980", "Pasta": "123", "Telefone": "22999999999", "E-mail": "privado@example.test",
-    "Estado civil": "", "CTPS": "123", "RG": "456", "CPF": "143.303.717-30", "PIS": "12345678901",
+    "Estado civil": "", "CTPS": "123", "RG": "456", "CPF": "529.982.247-26", "PIS": "12345678901",
     "Endereço": "Rua privada", "Bairro": "Centro", "Município": "Itaperuna", "CEP": "28300000",
     "UF": "RJ", "Permutado": "", "Permuta com": "", "Local da permuta": "", "Permuta desde": "", "Observações": "",
     ...overrides,
@@ -46,11 +46,31 @@ describe("adaptador XLSX da planilha DP", () => {
     const rows = await parseDpStaffWorkbookAsync(await workbookBuffer([sourceRow()]));
     const [parsed] = dpStaffRowsToParsed(rows);
     const serialized = JSON.stringify(parsed);
-    expect(serialized).not.toContain("14330371730");
+    expect(serialized).not.toContain("52998224726");
     expect(serialized).not.toContain("12345678901");
     expect(serialized).not.toContain("privado@example.test");
     expect(serialized).not.toContain("Rua privada");
     expect(parsed?.raw["cpf_status"]).toBe("invalido");
     expect(parsed?.raw["matricula_norm"]).toBe("15407");
+  });
+
+  it("reconhece matrículas distintas com o mesmo CPF e variação apenas de acento", async () => {
+    const result = await analyzeDpStaffWorkbook(await workbookBuffer([
+      sourceRow({ "Matrícula": "100-1", "CPF": "529.982.247-25", "Nome": "Cintia Coelho Peres" }),
+      sourceRow({ "Matrícula": "200-2", "CPF": "529.982.247-25", "Nome": "CÍNTIA COELHO PERES" }),
+    ]));
+    expect(result.repeatedCpfGroups).toBe(1);
+    expect(result.repeatedCpfRows).toBe(2);
+    expect(result.harmlessNameVariantGroups).toBe(1);
+    expect(result.nameConflictGroups).toBe(0);
+  });
+
+  it("identifica candidato inequívoco de correção de DV sem expor o CPF", async () => {
+    const result = await analyzeDpStaffWorkbook(await workbookBuffer([
+      sourceRow({ "Matrícula": "100-1", "CPF": "529.982.247-25", "Nome": "Fulana Sintética" }),
+      sourceRow({ "Matrícula": "200-2", "CPF": "529.982.247-26", "Nome": "FULANA SINTÉTICA" }),
+    ]));
+    expect(result.automaticDvCorrectionCandidates).toBe(1);
+    expect(JSON.stringify(result)).not.toContain("52998224725");
   });
 });
