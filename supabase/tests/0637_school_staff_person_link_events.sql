@@ -54,7 +54,7 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM public.school_staff_person_link_events e
                     WHERE e.id=school_principal_event.event_id
                       AND e.authorizing_principal_id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'::uuid
-                      AND e.authorizing_sector_rules_version=8
+                      AND e.authorizing_sector_rules_version=9
                       AND e.authorizing_engagement_id IS NULL) THEN
     RAISE EXCEPTION 'staff-link:school-principal-audit-failed';
   END IF;
@@ -68,7 +68,7 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM public.school_staff_person_link_events e
                     WHERE e.id=network_event.event_id
                       AND e.authorizing_principal_id='cccccccc-cccc-cccc-cccc-cccccccccccc'::uuid
-                      AND e.authorizing_sector_rules_version=8
+                      AND e.authorizing_sector_rules_version=9
                       AND e.authorizing_engagement_id IS NULL) THEN
     RAISE EXCEPTION 'staff-link:network-ciece-scope-failed';
   END IF;
