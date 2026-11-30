@@ -62,7 +62,7 @@ LANGUAGE sql STABLE AS $$
 $$;
 CREATE FUNCTION public.has_network_capability(_capability text) RETURNS boolean
 LANGUAGE sql STABLE AS $$
- SELECT current_setting('app.network_allowed',true)='true' AND _capability='gerir-importacao-de-dados'
+ SELECT current_setting('app.network_allowed',true)='true' AND _capability IN ('manter-lotacao-da-escola','localizar-servidor-por-identificador','consultar-quadro-profissional-da-rede')
 $$;
 CREATE FUNCTION public.effective_scope_capabilities(_on date DEFAULT current_date)
 RETURNS TABLE(
@@ -74,7 +74,7 @@ LANGUAGE sql STABLE AS $$
         x.capability_id,x.scope_level,x.school_id
  FROM (VALUES
    ('manter-lotacao-da-escola','escola','school-1'),
-   ('gerir-importacao-de-dados','rede',NULL::text)
+   ('manter-lotacao-da-escola','rede',NULL::text)
  ) x(capability_id,scope_level,school_id)
  WHERE (x.scope_level='escola' AND current_setting('app.school_allowed',true)='true')
     OR (x.scope_level='rede' AND current_setting('app.network_allowed',true)='true')
