@@ -103,12 +103,13 @@ CREATE FUNCTION public.has_school_capability(_capability text,_school text) RETU
 LANGUAGE sql STABLE AS $$
  SELECT current_setting('app.school_allowed',true)='true'
    AND _school='school-1'
-   AND _capability IN ('manter-lotacao-da-escola','localizar-servidor-por-identificador','consultar-quadro-profissional-da-escola')
+   AND _capability IN ('manter-lotacao-da-escola','localizar-servidor-por-identificador','consultar-quadro-profissional-da-escola','vincular-servidor-a-unidade')
 $$;
 CREATE FUNCTION public.has_network_capability(_capability text) RETURNS boolean
 LANGUAGE sql STABLE AS $$
  SELECT current_setting('app.network_allowed',true)='true'
-   AND _capability IN ('manter-lotacao-da-escola','localizar-servidor-por-identificador')
+   AND CASE WHEN _capability='gerir-importacao-de-servidores-dp' THEN current_setting('app.dp_import_allowed',true)='true'
+            ELSE _capability IN ('manter-lotacao-da-escola','localizar-servidor-por-identificador','vincular-servidor-a-unidade') END
 $$;
 CREATE FUNCTION public.effective_scope_capabilities(_on date DEFAULT current_date)
 RETURNS TABLE(
