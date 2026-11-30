@@ -91,6 +91,7 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
             <p className="text-sm">Prévia de <strong>{preview.fileName}</strong> — impressão digital <code className="break-all">{preview.sha}</code>. Nada foi gravado.</p>
             <p className="text-xs text-muted-foreground break-all">Proveniência: {preview.provenance} · chave de idempotência do lote: <code>{preview.batchKey}</code> (o mesmo arquivo nunca gera segundo lote).</p>
             <RecognitionNotice sha={preview.sha} previewRows={counts.total} />
+            {preview.notices && preview.notices.length > 0 && <section className="rounded-md border bg-muted/30 p-3 space-y-1" aria-label="Diagnóstico de identidade da planilha">{preview.notices.map((notice) => <p key={notice} className="text-sm">{notice}</p>)}</section>}
             <Counts counts={counts} />
             <RowsTable rows={preview.rows} />
             <ExceptionsBar rows={preview.rows} count={preview.exceptions.length} name={preview.fileName} />
