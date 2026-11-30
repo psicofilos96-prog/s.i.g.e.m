@@ -55,14 +55,48 @@ export function stageProfessionals(input: {
   const byFp = new Map(input.existing.filter((p) => p.cpfFingerprint).map((p) => [p.cpfFingerprint!, p.personId]));
   const persons = new Map<string, StagedPerson>();
   const nameFp = new Map<string, Set<string>>();
+  const namesByFingerprint = new Map<string, Set<string>>();
+
+  // Correção automática estrita: mesma base de 9 dígitos, mesmo nome normalizado,
+  // e um CPF válido contra outro inválido. Erro nos 9 dígitos-base nunca é inferido.
+  const cpfGroups = new Map<string, SourceProfessionalRow[]>();
+  for (const row of input.rows) {
+    const rawCpf = digits(row.cpf);
+    if (rawCpf.length !== 11) continue;
+    const base = rawCpf.slice(0, 9);
+    cpfGroups.set(base, [...(cpfGroups.get(base) ?? []), row]);
+  }
+  const correctedCpfByLocator = new Map<string, string>();
+  for (const [base, group] of cpfGroups) {
+    const validRows = group.filter((row) => validCpf(digits(row.cpf)));
+    const invalidRows = group.filter((row) => !validCpf(digits(row.cpf)));
+    const validValues = [...new Set(validRows.map((row) => digits(row.cpf)))];
+    if (validValues.length !== 1 || !validRows.length || !invalidRows.length) continue;
+    const canonicalCpf = validValues[0]!;
+    const canonicalNames = new Set(validRows.map((row) => normalizeProfessionalName(row.name)).filter(Boolean));
+    if (canonicalNames.size !== 1) continue;
+    const canonicalName = [...canonicalNames][0]!;
+    for (const row of invalidRows) {
+      if (digits(row.cpf).slice(0, 9) === base && normalizeProfessionalName(row.name) === canonicalName) {
+        correctedCpfByLocator.set(row.locator, canonicalCpf);
+      }
+    }
+  }
+
   for (const r of input.rows) {
-    const cpf = digits(r.cpf);
+    const sourceCpf = digits(r.cpf);
+    const correctedCpf = correctedCpfByLocator.get(r.locator);
+    const cpf = correctedCpf ?? sourceCpf;
     // Sem CPF válido não há chave segura: nome sozinho nunca casa (risco de homônimo).
     if (!cpf) { issues.push({ locator: r.locator, code: "cpf-ausente-sem-chave-segura" }); continue; }
     if (!validCpf(cpf)) { issues.push({ locator: r.locator, code: "cpf-invalido", ref: input.fingerprint(cpf).slice(0, 12) }); continue; }
+    if (correctedCpf) issues.push({ locator: r.locator, code: "cpf-corrigido-automaticamente-por-dv", ref: input.fingerprint(cpf).slice(0, 12) });
     const fp = input.fingerprint(cpf);
-    const nm = clean(r.name)?.toLocaleLowerCase("pt-BR");
-    if (nm) (nameFp.get(nm) ?? nameFp.set(nm, new Set()).get(nm)!).add(fp);
+    const nm = normalizeProfessionalName(r.name);
+    if (nm) {
+      (nameFp.get(nm) ?? nameFp.set(nm, new Set()).get(nm)!).add(fp);
+      (namesByFingerprint.get(fp) ?? namesByFingerprint.set(fp, new Set()).get(fp)!).add(nm);
+    }
     let p = persons.get(fp);
     if (!p) { p = { personKey: fp, personId: byFp.get(fp) ?? null, links: [], postings: [], declaredClassCodes: [] }; persons.set(fp, p); }
     const reg = clean(r.functionalRegistration);
