@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
-import { analyzeDpStaffWorkbook, DP_HEADERS, DP_SHEET, dpStaffRowsToParsed, parseDpStaffWorkbookAsync } from "./dp-staff-workbook";
+import { analyzeDpStaffWorkbook, DP_HEADERS, DP_SHEET, dpStaffRowsToParsed, normalizeDpRegistration, parseDpStaffWorkbookAsync } from "./dp-staff-workbook";
 
 async function workbookBuffer(rows: string[][]): Promise<ArrayBuffer> {
   const workbook = new ExcelJS.Workbook();
@@ -72,5 +72,10 @@ describe("adaptador XLSX da planilha DP", () => {
     ]));
     expect(result.automaticDvCorrectionCandidates).toBe(1);
     expect(JSON.stringify(result)).not.toContain("52998224725");
+  });
+
+  it("preserva matrícula alfanumérica em vez de reduzi-la aos dígitos", () => {
+    expect(normalizeDpRegistration("SM-MT/001-A")).toBe("SM-MT/001-A");
+    expect(normalizeDpRegistration("61.725-3")).toBe("617253");
   });
 });
