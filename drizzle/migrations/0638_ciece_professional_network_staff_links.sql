@@ -1,5 +1,5 @@
--- 0638 — Política de capacidades v9: associação de servidor e importação sob escopos explícitos.
--- Administração importa a planilha; CIECE vincula em rede sem importar; Secretaria vincula na própria escola.
+-- 0638 — Política de capacidades v9: associação de servidor e importação DP sob escopos explícitos.
+-- Administração importa a planilha DP; CIECE conserva importação genérica e vincula em rede; Secretaria vincula na própria escola.
 -- A atuação DP legada sai da política vigente, preservando a versão histórica para auditoria.
 
 INSERT INTO public.sigem_capability_catalog(capability_id,origin)
