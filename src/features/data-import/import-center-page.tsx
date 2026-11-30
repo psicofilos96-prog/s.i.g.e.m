@@ -10,7 +10,7 @@ import {
 } from "./import-engine";
 import { batchDetail, canonicalRecordsFor, importRpc, listBatches, recordEvent, stageBatch, type BatchView, type StoredRow } from "./import-source";
 import type { EventView } from "./import-engine";
-import { buildCenterPreview, centerExceptionsCsv, compensableRows, downloadCsv, type CenterPreview } from "./import-center-view";
+import { buildCenterPreview, buildCenterPreviewFromBinary, centerExceptionsCsv, compensableRows, downloadCsv, type CenterPreview } from "./import-center-view";
 import { idempotencyKey, provenanceLabel, importTooLarge, IMPORT_TOO_LARGE_TEXT } from "./import-kernel";
 import { formatDateTime } from "@/lib/academic-date";
 import { groupByLogicalBatch, listTechnicalAdoptions, recognizeSource, reportedNumbers, type SourceRecognition, type TechnicalAdoption } from "./technical-adoptions";
@@ -42,7 +42,9 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
       const sha = await sha256Hex(buf);
       const existing = await canonicalRecordsFor(adapter.id);
       // NIMPORT.3: leitura segura do núcleo — vazio/ilegível nunca vira lote vazio.
-      const r = buildCenterPreview(adapter, new TextDecoder("utf-8").decode(buf), sha, f.name, existing);
+      const r = adapter.parseFile
+        ? await buildCenterPreviewFromBinary(adapter, buf, sha, f.name, existing)
+        : buildCenterPreview(adapter, new TextDecoder("utf-8").decode(buf), sha, f.name, existing);
       if (!r.ok) { setMsg(r.message); return; }
       setPreview({ ...r.preview, adapter });
     } catch (e) { setMsg(importMessage((e as Error).message)); }
@@ -89,6 +91,7 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
             <p className="text-sm">Prévia de <strong>{preview.fileName}</strong> — impressão digital <code className="break-all">{preview.sha}</code>. Nada foi gravado.</p>
             <p className="text-xs text-muted-foreground break-all">Proveniência: {preview.provenance} · chave de idempotência do lote: <code>{preview.batchKey}</code> (o mesmo arquivo nunca gera segundo lote).</p>
             <RecognitionNotice sha={preview.sha} previewRows={counts.total} />
+            {preview.notices && preview.notices.length > 0 && <section className="rounded-md border bg-muted/30 p-3 space-y-1" aria-label="Diagnóstico de identidade da planilha">{preview.notices.map((notice) => <p key={notice} className="text-sm">{notice}</p>)}</section>}
             <Counts counts={counts} />
             <RowsTable rows={preview.rows} />
             <ExceptionsBar rows={preview.rows} count={preview.exceptions.length} name={preview.fileName} />

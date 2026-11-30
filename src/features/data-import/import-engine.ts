@@ -43,6 +43,10 @@ export type ImportAdapter = Readonly<{
   /** Campos comparados no matching; divergência em qualquer um ⇒ conflito. */
   comparedFields: readonly string[];
   parse(text: string): ParsedRow[];
+  /** Leitura binária opcional para formatos como XLSX. */
+  parseFile?: (data: ArrayBuffer) => Promise<ParsedRow[]>;
+  /** Diagnóstico de prévia em memória; deve retornar somente contagens e códigos, nunca PII. */
+  preflightFile?: (data: ArrayBuffer) => Promise<readonly string[]>;
   normalize(row: ParsedRow): Normalized;
   /** Writer canônico do domínio; recebe só linha válida e confirmada. */
   apply?: (row: StagedRow, ctx: ApplyContext, rpc: Rpc) => Promise<ApplyResult>;

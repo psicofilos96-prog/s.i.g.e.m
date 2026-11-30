@@ -11,7 +11,7 @@ import { OUTCOME_LABEL, classifyRows, countRows, type CanonicalRecord, type Impo
 
 export type CenterPreview = Readonly<{
   fileName: string; sha: string; rows: StagedRow[]; counts: ReturnType<typeof countRows>;
-  exceptions: ExceptionRow[]; batchKey: string; provenance: string;
+  exceptions: ExceptionRow[]; batchKey: string; provenance: string; notices?: readonly string[];
 }>;
 export type PreviewResult = Readonly<{ ok: true; preview: CenterPreview } | { ok: false; code: string; message: string }>;
 
@@ -30,6 +30,34 @@ export function buildCenterPreview(
       provenance: provenanceLabel({ adapter: adapter.id, version: adapter.version, sourceName: fileName, sourceSha256: sha, locator: `${rows.length} linha(s)` }),
     },
   };
+}
+
+
+/** Prévia de arquivo binário (XLSX): parser assíncrono do adaptador, mesma classificação e idempotência. */
+export async function buildCenterPreviewFromBinary(
+  adapter: ImportAdapter, data: ArrayBuffer, sha: string, fileName: string, existing: readonly CanonicalRecord[],
+): Promise<PreviewResult> {
+  if (!adapter.parseFile) return { ok: false, code: "binary-parser-missing", message: "Este adaptador não lê arquivos binários." };
+  try {
+    const parsed = await adapter.parseFile(data);
+    const notices = adapter.preflightFile ? await adapter.preflightFile(data) : [];
+    if (!parsed.length) return { ok: false, code: "empty", message: "O arquivo não contém linhas de dados." };
+    const classified = classifyRows(adapter, parsed, existing);
+    const rows = adapter.id === "dp-quadro-funcional" ? classified.map((row) => {
+      const status = row.normalized?.["cpf_status"];
+      if (status === "invalido" || status === "ausente") return { ...row, outcome: "conflito" as const, reasons: [...row.reasons, status === "invalido" ? "CPF inválido pelo módulo 11. Matrícula preservada; identidade civil requer conferência." : "CPF ausente. Matrícula preservada; identidade civil não será inferida apenas pelo nome."] };
+      return row;
+    }) : classified;
+    return { ok: true, preview: {
+      fileName, sha, rows, counts: countRows(rows), exceptions: centerExceptions(rows),
+      batchKey: idempotencyKey(adapter.id, adapter.version, sha, "lote"),
+      provenance: provenanceLabel({ adapter: adapter.id, version: adapter.version, sourceName: fileName, sourceSha256: sha, locator: `${rows.length} linha(s)` }),
+      notices,
+    }};
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Não foi possível ler a planilha.";
+    return { ok: false, code: "binary-read-failed", message: `${message} Nada foi recebido.` };
+  }
 }
 
 export const centerExceptions = (rows: readonly StagedRow[]) =>
