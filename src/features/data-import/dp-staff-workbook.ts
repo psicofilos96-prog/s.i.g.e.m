@@ -91,12 +91,19 @@ export function dpStaffRowsToParsed(rows: readonly DpStaffRow[]): ParsedRow[] {
   return rows.map((r, i) => ({
     lineRef: `${DP_SHEET}:${i + 2}`,
     raw: {
-      matricula: r.matricula, matricula_norm: r.matricula.replace(/\D/g, ""),
-      nome: r.nome, nome_norm: normalizeDpName(r.nome), categoria: r.categoria, qp_mec: r.qpMec,
-      cargo: r.cargo, funcao: r.funcao, lotacao: r.lotacao, vinculo: r.vinculo,
-      admissao: r.admissao, nascimento: r.nascimento, cpf: r.cpf,
+      matricula: r.matricula,
+      matricula_norm: r.matricula.replace(/\\D/g, ""),
+      nome: r.nome,
+      nome_norm: normalizeDpName(r.nome),
+      categoria: r.categoria,
+      qp_mec: r.qpMec,
+      cargo: r.cargo,
+      funcao: r.funcao,
+      lotacao: r.lotacao,
+      vinculo: r.vinculo,
+      admissao: r.admissao,
+      nascimento: r.nascimento,
       cpf_status: !r.cpf ? "ausente" : isValidCpf(r.cpf) ? "valido" : "invalido",
-      // CPF, PIS, telefone, e-mail, endereço, RG, CTPS e demais dados pessoais não entram no staging genérico.\n      // A reconciliação sensível deverá ocorrer no servidor, via HMAC, sem persistir identificadores em claro.\n      categoria: r.categoria, qp_mec: r.qpMec, cargo: r.cargo, funcao: r.funcao, lotacao: r.lotacao,\n      vinculo: r.vinculo, admissao: r.admissao, nascimento: r.nascimento, cpf_status: !r.cpf ? "ausente" : isValidCpf(r.cpf) ? "valido" : "invalido",
     },
   }));
 }
