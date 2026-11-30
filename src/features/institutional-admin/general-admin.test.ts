@@ -23,6 +23,13 @@ describe("B1.2 Administrador Geral", () => {
     expect(generalAdminModules([cap("construir-calendario-da-rede", "em", null)], master)).toEqual([]);
   });
 
+
+  it("expõe a Central de importações apenas quando a atuação de Administrador tem a capacidade", () => {
+    expect(generalAdminModules([cap("gerir-importacao-de-dados", "em")], master).map((m) => m.id))
+      .toEqual(["importacoes"]);
+    expect(generalAdminModules([cap("gerir-importacao-de-dados", "setor")], master)).toEqual([]);
+  });
+
   it("cobertura total lista todos os módulos", () => {
     const caps = GENERAL_ADMIN_MODULES.map((m) => cap(m.capabilityId, "em"));
     expect(generalAdminModules(caps, master)).toHaveLength(GENERAL_ADMIN_MODULES.length);
