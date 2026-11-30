@@ -41,7 +41,12 @@ export async function buildCenterPreviewFromBinary(
   try {
     const parsed = await adapter.parseFile(data);
     if (!parsed.length) return { ok: false, code: "empty", message: "O arquivo não contém linhas de dados." };
-    const rows = classifyRows(adapter, parsed, existing);
+    const classified = classifyRows(adapter, parsed, existing);
+    const rows = adapter.id === "dp-quadro-funcional" ? classified.map((row) => {
+      const status = row.normalized?.["cpf_status"];
+      if (status === "invalido" || status === "ausente") return { ...row, outcome: "conflito" as const, reasons: [...row.reasons, status === "invalido" ? "CPF inválido pelo módulo 11. Matrícula preservada; identidade civil requer conferência." : "CPF ausente. Matrícula preservada; identidade civil não será inferida apenas pelo nome."] };
+      return row;
+    }) : classified;
     return { ok: true, preview: {
       fileName, sha, rows, counts: countRows(rows), exceptions: centerExceptions(rows),
       batchKey: idempotencyKey(adapter.id, adapter.version, sha, "lote"),
