@@ -17,14 +17,16 @@ describe("BC — DP externo é a autoridade funcional", () => {
     expect(dp.state).toBe("BLOCKED");
     expect(dp.reason).toContain("DP_FILE_CONTRACT_PENDING");
   });
-  it("nenhum adapter presume layout DP/GPE", () => {
-    for (const id of ["dp-quadro-funcional", "gpe"]) {
-      const a = adapterById(id)!;
-      expect(a.layoutStatus).toBe("leiaute-ausente");
-      expect(a.comparedFields).toEqual([]);
-      expect(() => a.parse("cpf;nome;cargo")).toThrow();
-    }
-    expect(IMPORT_ADAPTERS.filter((a) => /dp|pessoal/i.test(a.id) && a.layoutStatus !== "leiaute-ausente")).toEqual([]);
+  it("o DP é origem externa e a planilha XLSX tem parser real; GPE continua sem contrato", () => {
+    const dp = adapterById("dp-quadro-funcional")!;
+    expect(dp.layoutStatus).toBe("disponivel");
+    expect(dp.accepts).toBe(".xlsx");
+    expect(dp.parseFile).toBeTypeOf("function");
+    expect(dp.preflightFile).toBeTypeOf("function");
+    const gpe = adapterById("gpe")!;
+    expect(gpe.layoutStatus).toBe("leiaute-ausente");
+    expect(gpe.comparedFields).toEqual([]);
+    expect(() => gpe.parse("cpf;nome;cargo")).toThrow();
   });
   it("GPE não é apresentado como arquivo aguardado", () => {
     expect(BLOCKED_DEPENDENCIES.map((b) => `${b.id} ${b.label}`).join()).not.toMatch(/GPE/);
