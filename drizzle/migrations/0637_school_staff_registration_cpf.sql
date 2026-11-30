@@ -33,7 +33,7 @@ REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.school_staff_person_link_event
 CREATE POLICY school_staff_person_link_events_read ON public.school_staff_person_link_events FOR SELECT TO authenticated
  USING (
    public.has_school_capability('consultar-quadro-profissional-da-escola', school_id)
-   OR public.has_network_capability('gerir-importacao-de-dados')
+   OR public.has_network_capability('consultar-quadro-profissional-da-rede')
  );
 CREATE TRIGGER school_staff_person_link_events_immutable
  BEFORE UPDATE OR DELETE ON public.school_staff_person_link_events
@@ -47,7 +47,7 @@ BEGIN
  IF auth.uid() IS NULL OR public.s_current_person() IS NULL THEN RAISE EXCEPTION 'session:person-required'; END IF;
  IF NOT (
    public.has_school_capability('localizar-servidor-por-identificador',_school)
-   OR public.has_network_capability('gerir-importacao-de-dados')
+   OR public.has_network_capability('localizar-servidor-por-identificador')
  ) THEN RAISE EXCEPTION 'lookup:capability-missing'; END IF;
  PERFORM public.s_lookup_guard('localizar-servidor',_school,_kind);
  IF _kind='cpf' THEN
@@ -91,7 +91,7 @@ BEGIN
  WHERE c.policy_id IS NOT NULL AND (
    (c.capability_id='manter-lotacao-da-escola' AND
      (c.scope_level='rede' OR (c.scope_level='escola' AND c.school_id=_school)))
-   OR (c.capability_id='gerir-importacao-de-dados' AND c.scope_level='rede')
+   OR (c.capability_id='manter-lotacao-da-escola' AND c.scope_level='rede')
  )
  ORDER BY CASE WHEN c.capability_id='manter-lotacao-da-escola' AND c.school_id=_school THEN 0 ELSE 1 END
  LIMIT 1;
