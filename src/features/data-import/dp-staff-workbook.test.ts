@@ -8,7 +8,8 @@ async function workbookBuffer(rows: string[][]): Promise<ArrayBuffer> {
   sheet.addRow([...DP_HEADERS]);
   rows.forEach((row) => sheet.addRow(row));
   const buffer = await workbook.xlsx.writeBuffer();
-  return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
+  const bytes = new Uint8Array(buffer);
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
 function sourceRow(overrides: Record<string, string> = {}) {
@@ -36,7 +37,8 @@ describe("adaptador XLSX da planilha DP", () => {
     const bad = new ExcelJS.Workbook();
     bad.addWorksheet(DP_SHEET).addRow(["Nome", "Matrícula"]);
     const b = await bad.xlsx.writeBuffer();
-    await expect(parseDpStaffWorkbookAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer)).rejects.toThrow("Colunas ausentes");
+    const bytes = new Uint8Array(b);
+    await expect(parseDpStaffWorkbookAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)).rejects.toThrow("Colunas ausentes");
 
     const dup = await workbookBuffer([sourceRow(), sourceRow({ "Matrícula": "15407" })]);
     await expect(parseDpStaffWorkbookAsync(dup)).rejects.toThrow("Matrícula repetida");
