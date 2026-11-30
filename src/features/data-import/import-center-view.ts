@@ -32,6 +32,27 @@ export function buildCenterPreview(
   };
 }
 
+
+/** Prévia de arquivo binário (XLSX): parser assíncrono do adaptador, mesma classificação e idempotência. */
+export async function buildCenterPreviewFromBinary(
+  adapter: ImportAdapter, data: ArrayBuffer, sha: string, fileName: string, existing: readonly CanonicalRecord[],
+): Promise<PreviewResult> {
+  if (!adapter.parseFile) return { ok: false, code: "binary-parser-missing", message: "Este adaptador não lê arquivos binários." };
+  try {
+    const parsed = await adapter.parseFile(data);
+    if (!parsed.length) return { ok: false, code: "empty", message: "O arquivo não contém linhas de dados." };
+    const rows = classifyRows(adapter, parsed, existing);
+    return { ok: true, preview: {
+      fileName, sha, rows, counts: countRows(rows), exceptions: centerExceptions(rows),
+      batchKey: idempotencyKey(adapter.id, adapter.version, sha, "lote"),
+      provenance: provenanceLabel({ adapter: adapter.id, version: adapter.version, sourceName: fileName, sourceSha256: sha, locator: `${rows.length} linha(s)` }),
+    }};
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Não foi possível ler a planilha.";
+    return { ok: false, code: "binary-read-failed", message: `${message} Nada foi recebido.` };
+  }
+}
+
 export const centerExceptions = (rows: readonly StagedRow[]) =>
   exceptionReport(rows, (r) => ({ locator: r.line_ref, outcome: OUTCOME_LABEL[r.outcome], reasons: r.reasons }), [OUTCOME_LABEL.valida]);
 
