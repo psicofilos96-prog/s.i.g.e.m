@@ -8,11 +8,11 @@
 -- Contas setoriais não possuem atuação individual. Preserve o principal setorial
 -- como autor do lote/evento, sem inventar um engagement_id para satisfazer o legado.
 ALTER TABLE public.import_batches ALTER COLUMN operator_engagement DROP NOT NULL;
-ALTER TABLE public.import_batches ADD COLUMN operator_principal uuid;
+ALTER TABLE public.import_batches ADD COLUMN operator_principal uuid REFERENCES public.institutional_sector_principals(id) ON DELETE RESTRICT;
 ALTER TABLE public.import_batches ADD CONSTRAINT import_batches_actor_context_check
   CHECK (operator_engagement IS NOT NULL OR operator_principal IS NOT NULL);
 ALTER TABLE public.import_batch_events ALTER COLUMN actor_engagement DROP NOT NULL;
-ALTER TABLE public.import_batch_events ADD COLUMN actor_principal uuid;
+ALTER TABLE public.import_batch_events ADD COLUMN actor_principal uuid REFERENCES public.institutional_sector_principals(id) ON DELETE RESTRICT;
 ALTER TABLE public.import_batch_events ADD CONSTRAINT import_batch_events_actor_context_check
   CHECK (actor_engagement IS NOT NULL OR actor_principal IS NOT NULL);
 INSERT INTO public.sector_station_rule_versions(rules_version,status,valid_from,decision_ref)
