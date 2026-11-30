@@ -1,5 +1,10 @@
 # Registros funcionais e identidade profissional no SIGEM
 
+## Situação atual
+- Classe: **Referência vigente**. Define as entidades e limites do domínio Profissionais; regras técnicas detalhadas prevalecem nos `AGENTS.md`.
+- Atualização: decisão do proprietário de 2026-11-30; não existe módulo, login ou perfil operacional de DP.
+
+
 ## Decisão vigente
 
 Não existe módulo, login ou perfil operacional de Departamento Pessoal no SIGEM. O Departamento Pessoal é uma fonte externa de planilhas. O Administrador importa os arquivos; a Secretaria Escolar e o CIECE mantêm diretamente as associações administrativas das pessoas às unidades, respeitando seus escopos.
