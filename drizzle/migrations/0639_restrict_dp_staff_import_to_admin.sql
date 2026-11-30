@@ -4,17 +4,6 @@
 -- A autorização de contas setoriais vem de sector_station_rules, não da política
 -- de atuações individuais. Versiona o escopo de rede do CIECE e o escopo escolar
 -- da Secretaria, além da permissão DP exclusiva da Administração Geral.
-
--- Contas setoriais não possuem atuação individual. Preserve o principal setorial
--- como autor do lote/evento, sem inventar um engagement_id para satisfazer o legado.
-ALTER TABLE public.import_batches ALTER COLUMN operator_engagement DROP NOT NULL;
-ALTER TABLE public.import_batches ADD COLUMN operator_principal uuid REFERENCES public.institutional_sector_principals(id) ON DELETE RESTRICT;
-ALTER TABLE public.import_batches ADD CONSTRAINT import_batches_actor_context_check
-  CHECK (operator_engagement IS NOT NULL OR operator_principal IS NOT NULL);
-ALTER TABLE public.import_batch_events ALTER COLUMN actor_engagement DROP NOT NULL;
-ALTER TABLE public.import_batch_events ADD COLUMN actor_principal uuid REFERENCES public.institutional_sector_principals(id) ON DELETE RESTRICT;
-ALTER TABLE public.import_batch_events ADD CONSTRAINT import_batch_events_actor_context_check
-  CHECK (actor_engagement IS NOT NULL OR actor_principal IS NOT NULL);
 INSERT INTO public.sector_station_rule_versions(rules_version,status,valid_from,decision_ref)
 VALUES (8,'homologated',DATE '2026-11-30','decisao-proprietario-2026-11-30-associacao-servidores-dp');
 INSERT INTO public.sector_station_rules(rules_version,station_code,capability_id,decision_ref)
@@ -45,10 +34,9 @@ CREATE OR REPLACE FUNCTION public.stage_import_batch(
 )
 RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
-DECLARE g uuid; principal uuid; existing uuid; new_id uuid; r jsonb; staged text; adopted jsonb;
+DECLARE g uuid; existing uuid; new_id uuid; r jsonb; staged text; adopted jsonb;
 BEGIN
   g := public.import_grant();
-  principal := public.current_principal_id(CURRENT_DATE);
   PERFORM public.assert_dp_staff_import_authority(_adapter_id);
   IF _rows IS NULL OR jsonb_typeof(_rows) <> 'array' OR jsonb_array_length(_rows) = 0 THEN RAISE EXCEPTION 'import:rows-required'; END IF;
   IF jsonb_array_length(_rows) > 20000 THEN RAISE EXCEPTION 'import:too-many-rows'; END IF;
@@ -66,9 +54,9 @@ BEGIN
   END IF;
   staged := pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(_rows::text, 'UTF8')), 'hex');
   INSERT INTO public.import_batches(adapter_id, adapter_version, source_name, source_sha256, staged_sha256, row_count,
-    reprocesses_id, source_ref, operator, operator_person, operator_engagement, operator_principal)
+    reprocesses_id, source_ref, operator, operator_person, operator_engagement)
   VALUES (_adapter_id, _adapter_version, pg_catalog.btrim(_source_name), _source_sha256, staged, jsonb_array_length(_rows),
-    _reprocesses_id, nullif(pg_catalog.btrim(_source_ref), ''), auth.uid(), public.current_person_id(), g, principal)
+    _reprocesses_id, nullif(pg_catalog.btrim(_source_ref), ''), auth.uid(), public.current_person_id(), g)
   RETURNING id INTO new_id;
   FOR r IN SELECT * FROM jsonb_array_elements(_rows) LOOP
     INSERT INTO public.import_batch_rows(batch_id, line_ref, raw, normalized, identity_key, outcome, reasons)
@@ -107,7 +95,7 @@ BEGIN
   RETURN jsonb_build_object(
     'rows',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.line_ref) FROM public.import_batch_rows r WHERE r.batch_id=_batch_id),'[]'::jsonb),
     'events',coalesce((SELECT jsonb_agg(jsonb_build_object('id',e.id,'row_id',e.row_id,'kind',e.kind,'canonical_ref',e.canonical_ref,
-      'detail',e.detail,'actor',e.actor,'actor_engagement',e.actor_engagement,'actor_principal',e.actor_principal,'recorded_at',e.recorded_at) ORDER BY e.recorded_at) FROM public.import_batch_events e WHERE e.batch_id=_batch_id),'[]'::jsonb)
+      'detail',e.detail,'recorded_at',e.recorded_at) ORDER BY e.recorded_at) FROM public.import_batch_events e WHERE e.batch_id=_batch_id),'[]'::jsonb)
   );
 END $$;
 
@@ -116,10 +104,9 @@ CREATE OR REPLACE FUNCTION public.record_import_event(
 )
 RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
-DECLARE g uuid; principal uuid; rw record; new_id uuid; adapter text;
+DECLARE g uuid; rw record; new_id uuid; adapter text;
 BEGIN
   g := public.import_grant();
-  principal := public.current_principal_id(CURRENT_DATE);
   SELECT b.adapter_id INTO adapter FROM public.import_batches b WHERE b.id=_batch_id;
   IF adapter IS NULL THEN RAISE EXCEPTION 'import:batch-not-found'; END IF;
   PERFORM public.assert_dp_staff_import_authority(adapter);
@@ -136,8 +123,8 @@ BEGIN
       RAISE EXCEPTION 'import:row-already-applied'; END IF;
   ELSIF _row_id IS NOT NULL THEN RAISE EXCEPTION 'import:row-not-allowed';
   END IF;
-  INSERT INTO public.import_batch_events(batch_id,row_id,kind,canonical_ref,detail,actor,actor_engagement,actor_principal)
-  VALUES (_batch_id,_row_id,_kind,nullif(pg_catalog.btrim(_canonical_ref),''),nullif(pg_catalog.btrim(_detail),''),auth.uid(),g,principal)
+  INSERT INTO public.import_batch_events(batch_id,row_id,kind,canonical_ref,detail,actor,actor_engagement)
+  VALUES (_batch_id,_row_id,_kind,nullif(pg_catalog.btrim(_canonical_ref),''),nullif(pg_catalog.btrim(_detail),''),auth.uid(),g)
   RETURNING id INTO new_id;
   RETURN jsonb_build_object('id',new_id);
 END $$;
