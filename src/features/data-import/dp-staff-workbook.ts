@@ -107,3 +107,57 @@ export function dpStaffRowsToParsed(rows: readonly DpStaffRow[]): ParsedRow[] {
     },
   }));
 }
+
+export type DpIdentityPreflight = Readonly<{
+  rows: number;
+  uniqueRegistrations: number;
+  validCpfRows: number;
+  invalidCpfRows: number;
+  missingCpfRows: number;
+  repeatedCpfGroups: number;
+  repeatedCpfRows: number;
+  harmlessNameVariantGroups: number;
+  nameConflictGroups: number;
+  automaticDvCorrectionCandidates: number;
+}>;
+
+/** Análise transitória em memória: nenhum CPF ou nome é devolvido ou persistido. */
+export async function analyzeDpStaffWorkbook(buffer: ArrayBuffer): Promise<DpIdentityPreflight> {
+  const rows = await parseDpStaffWorkbookAsync(buffer);
+  const cpfGroups = new Map<string, DpStaffRow[]>();
+  const baseGroups = new Map<string, DpStaffRow[]>();
+  let validCpfRows = 0, invalidCpfRows = 0, missingCpfRows = 0;
+  for (const row of rows) {
+    if (!row.cpf) { missingCpfRows++; continue; }
+    if (isValidCpf(row.cpf)) validCpfRows++; else invalidCpfRows++;
+    if (row.cpf.length === 11) {
+      cpfGroups.set(row.cpf, [...(cpfGroups.get(row.cpf) ?? []), row]);
+      const base = row.cpf.slice(0, 9);
+      baseGroups.set(base, [...(baseGroups.get(base) ?? []), row]);
+    }
+  }
+  let repeatedCpfGroups = 0, repeatedCpfRows = 0, harmlessNameVariantGroups = 0, nameConflictGroups = 0;
+  for (const group of cpfGroups.values()) {
+    if (group.length < 2) continue;
+    repeatedCpfGroups++;
+    repeatedCpfRows += group.length;
+    const normalized = new Set(group.map((row) => normalizeDpName(row.nome)));
+    if (normalized.size === 1 && new Set(group.map((row) => row.nome.trim())).size > 1) harmlessNameVariantGroups++;
+    if (normalized.size > 1) nameConflictGroups++;
+  }
+  let automaticDvCorrectionCandidates = 0;
+  for (const group of baseGroups.values()) {
+    const valid = group.filter((row) => isValidCpf(row.cpf));
+    const invalid = group.filter((row) => !isValidCpf(row.cpf));
+    const validValues = new Set(valid.map((row) => row.cpf));
+    const names = new Set(valid.map((row) => normalizeDpName(row.nome)));
+    if (validValues.size !== 1 || names.size !== 1 || !valid.length || !invalid.length) continue;
+    const canonicalName = [...names][0];
+    automaticDvCorrectionCandidates += invalid.filter((row) => normalizeDpName(row.nome) === canonicalName).length;
+  }
+  return {
+    rows: rows.length, uniqueRegistrations: new Set(rows.map((row) => row.matricula.replace(/\\D/g, ""))).size,
+    validCpfRows, invalidCpfRows, missingCpfRows, repeatedCpfGroups, repeatedCpfRows,
+    harmlessNameVariantGroups, nameConflictGroups, automaticDvCorrectionCandidates,
+  };
+}
