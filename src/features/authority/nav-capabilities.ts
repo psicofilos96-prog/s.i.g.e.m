@@ -74,11 +74,13 @@ export const NAV_REQUIRED_CAPABILITY: Readonly<Record<string, readonly string[]>
 export const NAV_NETWORK_SCOPE: ReadonlySet<string> = new Set(["/integracoes", "/central-de-integracoes"]);
 
 const CAPABILITY_ROUTES = Object.keys(NAV_REQUIRED_CAPABILITY).sort((a, b) => b.length - a.length);
+const NAV_BLOCKED_LEGACY_PATHS = new Set(["/departamento-pessoal"]);
 
 /** Sem regra ⇒ visível; com regra ⇒ exige ao menos uma das capacidades efetivas. */
 export function navItemAllowed(path: string, caps: readonly EffectiveCapability[]): boolean {
   // NACL.UI.1: deep link (`/rota/123`) obedece à regra da rota base.
   const pathname = path.split(/[?#]/)[0] ?? "";
+  if ([...NAV_BLOCKED_LEGACY_PATHS].some((blocked) => pathname === blocked || pathname.startsWith(`${blocked}/`))) return false;
   const base = CAPABILITY_ROUTES.find((r) => pathname === r || pathname.startsWith(`${r}/`));
   if (!base) return true;
   const need = NAV_REQUIRED_CAPABILITY[base];

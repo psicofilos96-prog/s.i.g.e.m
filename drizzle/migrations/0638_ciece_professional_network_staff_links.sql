@@ -44,6 +44,7 @@ BEGIN
 
   INSERT INTO public.capability_policy_rules(policy_id,engagement_kind_id,capability_id,scope_dimensions)
   VALUES
+    (new_policy_id,'administrador-geral-do-sigem','gerir-importacao-de-dados',ARRAY['network']::text[]),
     (new_policy_id,'ciece-estatistica','localizar-servidor-por-identificador',ARRAY['network']::text[]),
     (new_policy_id,'ciece-estatistica','manter-lotacao-da-escola',ARRAY['network']::text[]);
 END

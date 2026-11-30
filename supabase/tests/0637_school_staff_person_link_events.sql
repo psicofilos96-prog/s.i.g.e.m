@@ -62,14 +62,22 @@ BEGIN
   IF (SELECT count(*) FROM public.school_staff_person_link_events) <> 3 THEN
     RAISE EXCEPTION 'staff-link:unexpected-event-count';
   END IF;
-  IF EXISTS (SELECT 1 FROM public.institutional_person_identifiers WHERE value='52998224725') THEN
-    RAISE EXCEPTION 'staff-link:cpf-stored-in-plaintext';
+  IF NOT pg_catalog.has_function_privilege('authenticated',
+       'public.record_school_staff_person_link(text,text,text,boolean,date,text)','EXECUTE')
+     OR pg_catalog.has_function_privilege('anon',
+       'public.record_school_staff_person_link(text,text,text,boolean,date,text)','EXECUTE')
+     OR pg_catalog.has_function_privilege('service_role',
+       'public.record_school_staff_person_link(text,text,text,boolean,date,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'staff-link:rpc-grants-not-restricted';
   END IF;
-  IF (SELECT count(*) FROM public.institutional_person_identifiers WHERE identifier_kind='cpf-hmac') <> 1 THEN
-    RAISE EXCEPTION 'staff-link:hmac-identity-not-reused';
+  IF NOT (SELECT c.relrowsecurity FROM pg_catalog.pg_class c
+          WHERE c.oid='public.school_staff_person_link_events'::regclass) THEN
+    RAISE EXCEPTION 'staff-link:rls-disabled';
   END IF;
-  IF (SELECT count(*) FROM public.professional_functional_links) <> 0 THEN
-    RAISE EXCEPTION 'staff-link:school-association-mutated-functional-links';
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema='public' AND table_name='school_staff_person_link_events'
+               AND column_name ILIKE '%cpf%') THEN
+    RAISE EXCEPTION 'staff-link:cpf-column-in-event-ledger';
   END IF;
 END
 $test$;
@@ -88,6 +96,22 @@ BEGIN
   END;
 END
 $dp$;
+
+DO $audit$
+BEGIN
+  -- Estas verificações são de auditoria estrutural; não concedemos leitura direta
+  -- de identificadores civis ao papel authenticated.
+  IF EXISTS (SELECT 1 FROM public.institutional_person_identifiers WHERE value='52998224725') THEN
+    RAISE EXCEPTION 'staff-link:cpf-stored-in-plaintext';
+  END IF;
+  IF (SELECT count(*) FROM public.institutional_person_identifiers WHERE identifier_kind='cpf-hmac') <> 1 THEN
+    RAISE EXCEPTION 'staff-link:hmac-identity-not-reused';
+  END IF;
+  IF (SELECT count(*) FROM public.professional_functional_links) <> 0 THEN
+    RAISE EXCEPTION 'staff-link:school-association-mutated-functional-links';
+  END IF;
+END
+$audit$;
 
 DO $policy$
 DECLARE current_policy uuid; current_version integer; origin text;
@@ -121,6 +145,17 @@ BEGIN
                    AND r.capability_id='manter-lotacao-da-escola'
                    AND r.scope_dimensions=ARRAY['network']::text[]) THEN
     RAISE EXCEPTION 'staff-link:ciece-network-link-capability-missing';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
+                 WHERE r.policy_id=current_policy AND r.engagement_kind_id='administrador-geral-do-sigem'
+                   AND r.capability_id='gerir-importacao-de-dados'
+                   AND r.scope_dimensions=ARRAY['network']::text[]) THEN
+    RAISE EXCEPTION 'staff-link:administrator-import-capability-missing';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.capability_policy_rules r
+             WHERE r.policy_id=current_policy AND r.engagement_kind_id='ciece-estatistica'
+               AND r.capability_id='gerir-importacao-de-dados') THEN
+    RAISE EXCEPTION 'staff-link:ciece-should-not-import-dp-file';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
                  WHERE r.policy_id=current_policy AND r.engagement_kind_id='secretaria-escolar'

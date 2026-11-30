@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { isValidCpf } from "@/lib/cpf";
-import type { ParsedRow } from "./import-engine";
+import type { ApplyContext, ApplyResult, ParsedRow, Rpc } from "./import-engine";
 
 export const DP_SHEET = "Servidores";
 export const DP_HEADERS = [
@@ -38,7 +38,7 @@ const text = (value: ExcelJS.CellValue | undefined): string | null => {
   return v && v !== "—" ? v : null;
 };
 
-const dateIso = (value: string | null): string | null => {
+export const normalizeDpDate = (value: string | null): string | null => {
   if (!value) return null;
   const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -97,7 +97,8 @@ export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<Dp
   const sheet = workbook.getWorksheet(DP_SHEET);
   if (!sheet) throw new Error(`A planilha deve conter a aba "${DP_SHEET}".`);
   const headers = DP_HEADERS.map((_, i) => cellText(sheet.getRow(1).getCell(i + 1)));
-  if (new Set(headers).size !== headers.length) throw new Error("Leiaute DP incompatível. Há cabeçalhos duplicados.");
+  const nonEmptyHeaders = headers.filter(Boolean);
+  if (new Set(nonEmptyHeaders).size !== nonEmptyHeaders.length) throw new Error("Leiaute DP incompatível. Há cabeçalhos duplicados.");
   const missing = DP_HEADERS.filter((h) => !headers.includes(h));
   if (missing.length) throw new Error(`Leiaute DP incompatível. Colunas ausentes: ${missing.join(", ")}.`);
   const index = new Map(headers.map((h, i) => [h!, i + 1]));
@@ -120,7 +121,7 @@ export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<Dp
     rows.push({
       matricula, nome, categoria: raw["Categoria"] ?? null, qpMec: raw["QP/MEC"] ?? null, cargo: raw["Cargo"] ?? null,
       funcao: raw["Função"] ?? null, lotacao: raw["Lotação"] ?? null, vinculo: raw["Vínculo"] ?? null,
-      admissao: dateIso(raw["Admissão"] ?? null), nascimento: dateIso(raw["Nascimento"] ?? null), cpf,
+      admissao: normalizeDpDate(raw["Admissão"] ?? null), nascimento: normalizeDpDate(raw["Nascimento"] ?? null), cpf,
       pis: raw["PIS"] ?? null, raw,
     });
   }
@@ -210,5 +211,55 @@ export async function analyzeDpStaffWorkbook(buffer: ArrayBuffer): Promise<DpIde
     rows: rows.length, uniqueRegistrations: new Set(rows.map((row) => normalizeDpRegistration(row.matricula))).size,
     validCpfRows, invalidCpfRows, missingCpfRows, repeatedCpfGroups, repeatedCpfRows,
     harmlessNameVariantGroups, nameConflictGroups, automaticDvCorrectionCandidates,
+  };
+}
+
+
+export async function applyDpStaffWorkbookFile(
+  buffer: ArrayBuffer,
+  context: ApplyContext,
+  rpc: Rpc,
+): Promise<ApplyResult> {
+  const rows = await parseDpStaffWorkbookAsync(buffer);
+  const payload = rows.map((row, index) => ({
+    row_no: index + 2,
+    registration_raw: row.matricula,
+    full_name: row.nome,
+    category: row.categoria,
+    qp_mec: row.qpMec,
+    cargo: row.cargo,
+    function_label: row.funcao,
+    lotacao: row.lotacao,
+    employment_link: row.vinculo,
+    no_analitico: row.raw["No analítico"] ?? null,
+    admission_date: row.admissao,
+    birth_date: row.nascimento,
+    cpf: row.cpf,
+    pis: row.pis,
+    permuted: row.raw["Permutado"] ?? null,
+    permuta_with: row.raw["Permuta com"] ?? null,
+    permuta_location: row.raw["Local da permuta"] ?? null,
+    permuta_since: normalizeDpDate(row.raw["Permuta desde"] ?? null),
+  }));
+  const filenameDate = /(20\d{2}-\d{2}-\d{2})/.exec(context.sourceName)?.[1];
+  const referenceDate = filenameDate ?? new Date().toISOString().slice(0, 10);
+  const response = await rpc("admin_import_dp_staff_snapshot", {
+    _batch_id: context.batchId,
+    _reference_date: referenceDate,
+    _rows: payload,
+  });
+  if (response.error) return { ok: false, message: response.error.message };
+  const summary = (response.data ?? {}) as Record<string, unknown>;
+  const count = (key: string) => Number(summary[key] ?? 0).toLocaleString("pt-BR");
+  return {
+    ok: true,
+    canonicalRef: `dp_staff_import_batches:${context.batchId}`,
+    message: [
+      `Snapshot importado: ${count("rows_total")} matrículas.`,
+      `CPF válidos: ${count("cpf_valid_rows")}; ausentes: ${count("cpf_missing_rows")}; inválidos: ${count("cpf_invalid_rows")}.`,
+      `Correções inequívocas pelo módulo 11: ${count("cpf_auto_corrected_rows")}.`,
+      `Identidades novas: ${count("new_people")}; reutilizadas: ${count("reused_people")}.`,
+      `Registros que exigem validação: ${count("validation_rows")}.`,
+    ].join(" "),
   };
 }

@@ -17,6 +17,8 @@ describe("BC — DP externo é a autoridade funcional", () => {
     expect(read("src/routes/departamento-pessoal.tsx")).toContain('redirect({ to: "/profissionais" })');
     expect(stationAllowsPath("secretaria_escolar", "/profissionais/novo")).toBe(true);
     expect(stationAllowsPath("ciece", "/profissionais/novo")).toBe(true);
+    expect(stationAllowsPath("ciece", "/importacoes")).toBe(false);
+    expect(stationAllowsPath("secretaria_escolar", "/importacoes")).toBe(false);
     expect(stationAllowsPath("rh-profissionais-da-rede", "/profissionais/novo")).toBe(false);
   });
   it("readiness não exige perfil RH e DP fica bloqueado sem contrato", () => {
