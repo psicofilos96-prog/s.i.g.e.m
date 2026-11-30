@@ -80,12 +80,16 @@ RETURNS TABLE(
 )
 LANGUAGE sql STABLE AS $$
  SELECT 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid,
-        'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid,1,
-        x.capability_id,x.scope_level,x.school_id
+        p.id,p.version,x.capability_id,x.scope_level,x.school_id
  FROM (VALUES
    ('manter-lotacao-da-escola','escola','school-1'),
    ('manter-lotacao-da-escola','rede',NULL::text)
  ) x(capability_id,scope_level,school_id)
+ CROSS JOIN LATERAL (
+   SELECT cp.id,cp.version FROM public.capability_policies cp
+   WHERE cp.logical_policy_id='politica-capacidades-diario' AND cp.status='homologated'
+   ORDER BY cp.version DESC LIMIT 1
+ ) p
  WHERE (x.scope_level='escola' AND current_setting('app.school_allowed',true)='true')
     OR (x.scope_level='rede' AND current_setting('app.network_allowed',true)='true')
 $$;
