@@ -91,6 +91,7 @@ BEGIN
     IF failure NOT LIKE '%staff:capability-missing%' THEN RAISE; END IF;
   END;
 
+  PERFORM set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
   IF (SELECT count(*) FROM public.school_staff_person_link_events)<>4 THEN
     RAISE EXCEPTION 'staff-link:unexpected-event-count';
   END IF;
