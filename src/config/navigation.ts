@@ -41,7 +41,7 @@ export type NavigationRoute =
   | "/mapa-estatistico"
   | "/identidade-institucional"
   | "/planejamento" | "/avaliacoes-do-professor" | "/inclusao" | "/alimentacao-escolar" | "/comunicacao-escolar" | "/gestao-escolar" | "/supervisao-escolar" | "/acompanhamento-unidades" | "/familia"
-  | "/documentos-escolares" | "/importacoes" | "/departamento-pessoal" | "/referencias-curriculares"
+  | "/documentos-escolares" | "/importacoes" | "/referencias-curriculares"
   | "/avaliacao-desempenho" | "/paineis" | "/relatorios" | "/mapa-estatistico-rede" | "/mapa-censo-2026" | "/mapa-mensal-2026" | "/consolidado-2026" | "/auditoria" | "/parametros"
   | "/central-de-acessos" | "/senhas-de-setores" | "/publicacoes" | "/configuracao-inicial" | "/prontidao-piloto" | "/qualidade-dos-dados" | "/revisao-de-anomalias" | "/base-de-conhecimento" | "/tarefas" | "/quadro-docente" | "/simulador" | "/sugestoes-de-horario" | "/pendencias" | "/integracoes" | "/central-de-integracoes" | "/assistente" | "/ajuda" | "/avisos" | "/acervo-documental"
   | "/matriculas" | "/transferencias" | "/enturmacoes" | "/secretaria/vagas" | "/secretaria/fila-de-vagas" | "/secretaria/livro-matricula"
@@ -126,7 +126,6 @@ export const provisionalNavigation: Array<{ label: string; items: NavigationItem
       { label: "Calendário", icon: CalendarDays, to: "/calendario-escolar", hint: "Calendário escolar da rede" },
       { label: "Documentos escolares", icon: BookOpen, to: "/documentos-escolares", hint: "Emissão e verificação" },
       { label: "Importações", icon: Inbox, to: "/importacoes", hint: "Importar com prévia e confirmação" },
-      { label: "Departamento Pessoal", icon: ContactRound, to: "/departamento-pessoal", hint: "Vínculos, lotações e afastamentos" },
     ],
   },
   {
