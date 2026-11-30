@@ -116,8 +116,7 @@ VALUES
  ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','secretaria-escolar','localizar-servidor-por-identificador',ARRAY['school']::text[]),
  ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','secretaria-escolar','manter-lotacao-da-escola',ARRAY['school']::text[]),
  ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','rh-profissionais-da-rede','consultar-registro-funcional',ARRAY['network']::text[]),
- ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','rh-profissionais-da-rede','manter-registro-funcional',ARRAY['network']::text[]),
- ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','ciece-estatistica','gerir-importacao-de-dados',ARRAY['network']::text[]);
+ ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','rh-profissionais-da-rede','manter-registro-funcional',ARRAY['network']::text[]);
 
 CREATE TABLE public.import_technical_adoptions (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),source_sha256 text NOT NULL,executed_at timestamptz NOT NULL DEFAULT now()
