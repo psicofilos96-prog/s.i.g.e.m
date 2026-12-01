@@ -204,7 +204,8 @@ LANGUAGE sql STABLE AS $fn$
  SELECT x.capability_id,'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid,p.id,p.version,x.scope_level,x.school_id
  FROM (VALUES
    ('vincular-servidor-a-unidade','escola','school-1'),
-   ('vincular-servidor-a-unidade','rede',NULL::text)
+   ('vincular-servidor-a-unidade','rede',NULL::text),
+  ('gerir-importacao-de-servidores-dp','rede',NULL::text)
  ) x(capability_id,scope_level,school_id)
  CROSS JOIN LATERAL (
    SELECT cp.id,cp.version FROM public.capability_policies cp
