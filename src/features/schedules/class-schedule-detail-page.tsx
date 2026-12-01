@@ -177,7 +177,7 @@ export function ClassScheduleDetailPage({
       {projection.readOnly ? (
         <StatePanel
           tone="warning"
-          title="Versão somente leitura"
+          title="Somente leitura"
           description={INTEGRATION_HISTORY_NOTE}
         />
       ) : null}
