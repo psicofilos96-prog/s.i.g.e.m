@@ -4,3 +4,10 @@
 - DP administrativo (vínculos, lotações, atos, eventos, afastamentos, designações, PAD) é do SIGEM; folha, previdência, pensão e consignações ficam fora; planilha externa entra só por staging governado (DP_FILE_CONTRACT_PENDING até o arquivo real), porque ausência na planilha não prova desligamento.
 - NIMPORT.2/3: hash, chave de idempotência, leitura segura de arquivo, relatório de exceções e plano de compensação vêm só de `import-kernel.ts` (telas pela projeção `import-center-view.ts`); domínios mantêm validação/matching/writer próprios, porque cópias de primitiva divergem e criam pipeline paralelo.
 - NIMPORT.STANDARD.1 (`technical-adoptions.ts`, `import_technical_adoptions`): carga técnica já aplicada entra no pipeline só como adoção append-only (hash, arquivo, parser, lote lógico = hash, contagens, chave); `stage_import_batch` devolve `dry_run_only` para hash adotado, porque recarregar fonte canônica duplicaria fatos.
+
+## Reconciliação de identidade DP (migration 0642)
+- A consulta de CPF usa exclusivamente a RPC `dp_lookup_person_by_cpf`; o cliente nunca calcula/persiste HMAC nem grava CPF em lote, log ou mensagem de erro.
+- `lookupDpIdentityByCpf` aceita uma consulta por chamada e devolve apenas resultado, referência da pessoa e nome canônico. Não repetir automaticamente em caso de limite, não paralelizar e não tentar contornar o teto de 20 consultas por usuário em 10 minutos.
+- O CPF deve permanecer em memória apenas durante a chamada; `dpStaffRowsToParsed` continua removendo CPF/PIS/contato/endereço antes da prévia e do staging genérico.
+- A reconciliação em lote e a interface de conferência humana permanecem bloqueadas até existir desenho de rate limit compatível com volumes reais do DP e fluxo de aprovação; não disparar uma RPC por linha de planilha.
+- Resultado `nao-encontrado` significa identidade ainda não cadastrada, nunca autorização para criar pessoa. Divergência nominal ou conflito exige conferência humana. Nenhum resultado de consulta grava pessoa, vínculo funcional ou lotação.
