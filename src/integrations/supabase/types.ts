@@ -17737,7 +17737,8 @@ export type Database = {
       import_batch_events: {
         Row: {
           actor: string
-          actor_engagement: string
+          actor_engagement: string | null
+          actor_principal_id: string | null
           batch_id: string
           canonical_ref: string | null
           detail: string | null
@@ -17749,7 +17750,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actor: string
-          actor_engagement: string
+          actor_engagement?: string | null
+          actor_principal_id?: string | null
           batch_id: string
           canonical_ref?: string | null
           detail?: string | null
@@ -17760,7 +17762,8 @@ export type Database = {
         }
         Update: {
           actor?: string
-          actor_engagement?: string
+          actor_engagement?: string | null
+          actor_principal_id?: string | null
           batch_id?: string
           canonical_ref?: string | null
           detail?: string | null
@@ -17770,6 +17773,13 @@ export type Database = {
           row_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "import_batch_events_actor_principal_id_fkey"
+            columns: ["actor_principal_id"]
+            isOneToOne: false
+            referencedRelation: "institutional_sector_principals"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "import_batch_events_batch_id_fkey"
             columns: ["batch_id"]
@@ -17834,8 +17844,9 @@ export type Database = {
           adapter_version: number
           id: string
           operator: string
-          operator_engagement: string
+          operator_engagement: string | null
           operator_person: string | null
+          operator_principal_id: string | null
           received_at: string
           reprocesses_id: string | null
           row_count: number
@@ -17850,8 +17861,9 @@ export type Database = {
           adapter_version: number
           id?: string
           operator: string
-          operator_engagement: string
+          operator_engagement?: string | null
           operator_person?: string | null
+          operator_principal_id?: string | null
           received_at?: string
           reprocesses_id?: string | null
           row_count: number
@@ -17865,8 +17877,9 @@ export type Database = {
           adapter_version?: number
           id?: string
           operator?: string
-          operator_engagement?: string
+          operator_engagement?: string | null
           operator_person?: string | null
+          operator_principal_id?: string | null
           received_at?: string
           reprocesses_id?: string | null
           row_count?: number
@@ -17876,6 +17889,13 @@ export type Database = {
           staged_sha256?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "import_batches_operator_principal_id_fkey"
+            columns: ["operator_principal_id"]
+            isOneToOne: false
+            referencedRelation: "institutional_sector_principals"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "import_batches_reprocesses_id_fkey"
             columns: ["reprocesses_id"]
@@ -33531,6 +33551,110 @@ export type Database = {
           },
         ]
       }
+      school_staff_person_link_events: {
+        Row: {
+          active: boolean
+          author_person_id: string | null
+          author_user_id: string
+          authorizing_engagement_id: string | null
+          authorizing_principal_id: string | null
+          authorizing_sector_rules_version: number | null
+          capability_policy_id: string | null
+          capability_policy_version: number | null
+          id: string
+          logical_id: string
+          person_id: string
+          reason: string | null
+          recorded_at: string
+          school_id: string
+          supersedes_id: string | null
+          valid_from: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          active: boolean
+          author_person_id?: string | null
+          author_user_id: string
+          authorizing_engagement_id?: string | null
+          authorizing_principal_id?: string | null
+          authorizing_sector_rules_version?: number | null
+          capability_policy_id?: string | null
+          capability_policy_version?: number | null
+          id?: string
+          logical_id: string
+          person_id: string
+          reason?: string | null
+          recorded_at?: string
+          school_id: string
+          supersedes_id?: string | null
+          valid_from?: string
+          version: number
+        }
+        Update: {
+          active?: boolean
+          author_person_id?: string | null
+          author_user_id?: string
+          authorizing_engagement_id?: string | null
+          authorizing_principal_id?: string | null
+          authorizing_sector_rules_version?: number | null
+          capability_policy_id?: string | null
+          capability_policy_version?: number | null
+          id?: string
+          logical_id?: string
+          person_id?: string
+          reason?: string | null
+          recorded_at?: string
+          school_id?: string
+          supersedes_id?: string | null
+          valid_from?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_staff_person_link_events_authorizing_engagement_id_fkey"
+            columns: ["authorizing_engagement_id"]
+            isOneToOne: false
+            referencedRelation: "institutional_engagements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_staff_person_link_events_authorizing_principal_id_fkey"
+            columns: ["authorizing_principal_id"]
+            isOneToOne: false
+            referencedRelation: "institutional_sector_principals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_staff_person_link_events_capability_policy_id_fkey"
+            columns: ["capability_policy_id"]
+            isOneToOne: false
+            referencedRelation: "capability_policies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_staff_person_link_events_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "institutional_persons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_staff_person_link_events_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "institutional_schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_staff_person_link_events_supersedes_id_fkey"
+            columns: ["supersedes_id"]
+            isOneToOne: false
+            referencedRelation: "school_staff_person_link_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_staff_presence: {
         Row: {
           academic_year_id: string
@@ -42746,6 +42870,10 @@ export type Database = {
       }
       approve_tech_ticket_category: {
         Args: { _decision: string; _version: string }
+        Returns: undefined
+      }
+      assert_dp_staff_import_authority: {
+        Args: { _adapter_id: string }
         Returns: undefined
       }
       assess_dev_completion: { Args: { _enrollment: string }; Returns: string }
@@ -52947,6 +53075,24 @@ export type Database = {
           _visibility: string
         }
         Returns: string
+      }
+      record_school_staff_person_link: {
+        Args: {
+          _active?: boolean
+          _cpf: string
+          _display_name: string
+          _reason?: string
+          _school: string
+          _valid_from?: string
+        }
+        Returns: {
+          display_name: string
+          event_id: string
+          link_active: boolean
+          link_version: number
+          person_id: string
+          person_reused: boolean
+        }[]
       }
       record_school_staff_presence: {
         Args: {

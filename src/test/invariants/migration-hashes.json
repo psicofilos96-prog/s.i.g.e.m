@@ -684,10 +684,10 @@
  "drizzle/migrations/0633_test_school_99999901_fail_closed_cleanup.sql": "67664494e5bdf44f5285c6283c2795259d82b52a408b04645c913b192212178e",
  "drizzle/migrations/0634_test_school_99999901_full_cleanup_revision.sql": "7132dd6788695fe275f476586df1f049b654f97402d100903b152a75828cd865",
  "drizzle/migrations/0635_followup_record_deletion.sql": "e93060b5ed58da04e3decaecd479ab97d54d5d63591a4187375ea4d4f6ac9508",
- "drizzle/migrations/0636_docserv_school_test_staff_visibility.sql": "64b8c9ba933e55bf7091b8fa78317e406a576630044bfb10fe7cde2218f47cee"
-,
+ "drizzle/migrations/0636_docserv_school_test_staff_visibility.sql": "64b8c9ba933e55bf7091b8fa78317e406a576630044bfb10fe7cde2218f47cee",
  "drizzle/migrations/0637_school_staff_registration_cpf.sql": "79792a1e4ff49c6422db183b95ecedb181d8af2a9fb6c56a06809fa5ea342c29",
  "drizzle/migrations/0638_ciece_professional_network_staff_links.sql": "a76cafe057e4832ffaad8e6cbcae381481291ed5068251f65f9a8bb1d9284c4a",
  "drizzle/migrations/0639_restrict_dp_staff_import_to_admin.sql": "c5b74ef75f5960c292d78951a79b7a32da96b828ae23607d951420e8a1224e94",
- "drizzle/migrations/0640_admin_dp_import_principal_audit.sql": "d990f4af202a2dee55f04767151b49a4a080a58095d8df7e989b1a1d9aef1afc"
+ "drizzle/migrations/0640_admin_dp_import_principal_audit.sql": "d990f4af202a2dee55f04767151b49a4a080a58095d8df7e989b1a1d9aef1afc",
+ "drizzle/migrations/0641_verify_pr39_staff_dp_migrations.sql": "e73d97f3eebdb1143972fc85e0bfb4f97c1ab2828c9d3329449490c80dd47451"
 }

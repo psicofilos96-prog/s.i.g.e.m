@@ -4488,6 +4488,13 @@
       "when": 1796043000000,
       "tag": "0640_admin_dp_import_principal_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 641,
+      "version": "7",
+      "when": 1796124907596,
+      "tag": "0641_verify_pr39_staff_dp_migrations",
+      "breakpoints": true
     }
   ]
 }
