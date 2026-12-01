@@ -1,5 +1,9 @@
 \set ON_ERROR_STOP on
 BEGIN;
+SELECT set_config('app.expected_person_id',(
+  SELECT i.person_id::text FROM public.institutional_person_identifiers i
+  WHERE i.identifier_kind='cpf-hmac' AND i.value=public.technical_cpf_hmac('52998224725')
+),true);
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
 SELECT set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
@@ -10,10 +14,7 @@ SELECT set_config('app.school_allowed','false',true);
 DO $test$
 DECLARE r record; failure text; i integer; expected_person uuid;
 BEGIN
-  SELECT i.person_id INTO expected_person
-  FROM public.institutional_person_identifiers i
-  WHERE i.identifier_kind='cpf-hmac'
-    AND i.value=public.technical_cpf_hmac('52998224725');
+  expected_person:=nullif(current_setting('app.expected_person_id',true),'')::uuid;
   IF expected_person IS NULL THEN RAISE EXCEPTION 'dp-lookup-test:fixture-person-missing'; END IF;
 
   -- CIECE não pode consultar identidade DP, mesmo tendo escopo de rede.
