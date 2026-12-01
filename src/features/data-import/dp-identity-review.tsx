@@ -53,9 +53,8 @@ export function DpIdentityReview({ buffer, rows, onClose }: Props) {
     try {
       // Reabre o arquivo somente após ação explícita do operador. O CPF não é exibido,
       // armazenado em estado React, enviado a logs ou incluído no resultado da tela.
-      const sourceRows = await parseDpStaffWorkbookAsync(buffer);
-      const source = sourceRows.find((row) => row.sourceLine === selected.line);
-      transientCpf = source?.cpf ?? null;
+      transientCpf = (await parseDpStaffWorkbookAsync(buffer))
+        .find((row) => row.sourceLine === selected.line)?.cpf ?? null;
       if (!transientCpf) {
         setMessage("A linha selecionada não contém CPF disponível. Nenhuma consulta foi realizada.");
         return;
