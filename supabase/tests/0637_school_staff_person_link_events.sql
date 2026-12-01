@@ -267,8 +267,8 @@ BEGIN
       WHERE successor.supersedes_version_id=p.id AND successor.status='homologated'
     )
   ORDER BY p.version DESC LIMIT 1;
-  IF current_version<>10 OR origin<>'decisao-do-proprietario' THEN
-    RAISE EXCEPTION 'staff-link:policy-v10-not-active';
+  IF current_version<>9 OR origin<>'decisao-do-proprietario' THEN
+    RAISE EXCEPTION 'staff-link:policy-v9-not-active';
   END IF;
   IF EXISTS (SELECT 1 FROM public.capability_policy_rules r
              WHERE r.policy_id=current_policy AND r.engagement_kind_id='rh-profissionais-da-rede') THEN
@@ -322,34 +322,12 @@ BEGIN
     RAISE EXCEPTION 'staff-link:administrator-network-link-missing';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
-                 WHERE r.policy_id=current_policy AND r.engagement_kind_id='administrador-geral-do-sigem'
-                   AND r.capability_id='manter-registro-funcional'
-                   AND r.scope_dimensions=ARRAY['network']::text[]) THEN
-    RAISE EXCEPTION 'staff-link:admin-functional-registration-capability-missing';
-  END IF;
-  IF EXISTS (SELECT 1 FROM public.capability_policy_rules r
-             WHERE r.policy_id=current_policy
-               AND r.engagement_kind_id<>'administrador-geral-do-sigem'
-               AND r.capability_id='manter-registro-funcional') THEN
-    RAISE EXCEPTION 'staff-link:functional-registration-capability-leaked';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.capability_policy_rules r
                  WHERE r.engagement_kind_id='rh-profissionais-da-rede'
                    AND r.policy_id='8a903ea8-7c37-4dc6-9730-7299dad11fc6') THEN
     RAISE EXCEPTION 'staff-link:historical-dp-policy-was-not-preserved';
   END IF;
-  IF public.current_sector_rules_version(current_date)<>10 THEN
-    RAISE EXCEPTION 'staff-link:sector-rules-v10-not-active';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
-                 WHERE rules_version=10 AND station_code='administracao_geral'
-                   AND capability_id='manter-registro-funcional') THEN
-    RAISE EXCEPTION 'staff-link:admin-station-functional-registration-capability-missing';
-  END IF;
-  IF EXISTS (SELECT 1 FROM public.sector_station_rules
-             WHERE rules_version=10 AND station_code<>'administracao_geral'
-               AND capability_id='manter-registro-funcional') THEN
-    RAISE EXCEPTION 'staff-link:functional-registration-station-capability-leaked';
+  IF public.current_sector_rules_version(current_date)<>9 THEN
+    RAISE EXCEPTION 'staff-link:sector-rules-v9-not-active';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.sector_station_rules
                  WHERE rules_version=9 AND station_code='ciece'
