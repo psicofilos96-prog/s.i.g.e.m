@@ -72,7 +72,8 @@ async function loadMonthCalendar(db: Db, c: z.infer<typeof Competence>): Promise
   const calendars = [];
   for (const k of a.ok) {
     try {
-      const read = await readCalendarDays({ calendarId: k.calendar_id!, from, to, knownAt }, (fn, args) => db.rpc(fn, args));
+      const read = await readCalendarDays({ calendarId: k.calendar_id!, from, to, knownAt }, (fn, args) =>
+        (db.rpc as unknown as (name: string, params: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>)(fn, args));
       if (read.kind !== "lido") return { kind: "indisponivel", reason: `calendario:${read.kind}` };
       calendars.push({ calendarId: k.calendar_id!, versionId: k.version_id, days: read.days.map((d) => ({ date: d.on, effect: dayEffectFromRows(d).kind })) });
     } catch {

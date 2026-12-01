@@ -1,5 +1,13 @@
 # Roadmap — SIGEM simples no design original
 
+## Pós-merge da PR #39 — importação DP governada (01/12/2026)
+- [x] Reconciliar 0635/0636: arquivos, journal, timestamps e hashes coincidem; 0636 não foi reaplicada.
+- [ ] BLOQUEADO antes de 0637–0640: o runner reverte tudo em 0638 com `policy:general-admin-coverage-incomplete`, embora a simulação das quatro regras de cobertura não encontre violação após reservar `manter-registro-funcional`. Nenhuma das quatro migrations foi aplicada; não contornar a divergência do runner.
+- [ ] A reconciliação provisória `sigem_master_reserved_capabilities/manter-registro-funcional` (decisão 2026-12-01) permanece porque o catálogo é append-only e recusou sua remoção; não altera o acesso efetivo da política v8.
+- [ ] Writer transacional DP, identidade por HMAC, divergências auditáveis e integração da Administração aguardam a reconciliação do runner, conforme a dependência explicitada pelo proprietário.
+- [ ] Testes SQL/focais/gerais da implementação DP não foram iniciados porque a etapa obrigatória de migrations não foi concluída. Sem branch/PR, dados reais de servidores ou publicação.
+- [x] Corrigir o erro preexistente de tipagem no Mapa sem mudança de comportamento: build automático OK em 01/12 11:22:57 UTC e 178 testes focais PASS; lint do arquivo conserva 30 erros antigos de `any`, nenhum introduzido nesta rodada.
+
 ## Limpeza restrita da escola de teste (27/11/2026)
 - [x] Excluir integralmente inep-99999901 e fatos exclusivamente fictícios: operação `48bd1c11-fcd7-4b7c-ae2f-52034c9384d0` (migration 0634) removeu 1.828 linhas em 70 tabelas; auditoria arquivada integralmente no registro da operação.
 - [x] Provar as 80 matrículas sem operação: 56 "Escola de teste movida para 2027" + 24 registradas pela conta da secretaria de teste, que nunca matriculou em outra escola.
