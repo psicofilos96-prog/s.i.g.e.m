@@ -149,6 +149,6 @@ export function dossierPrintHtml(tableHtml: string, pending: readonly Pending[])
   const list = pending.length === 0
     ? `<p>Nenhuma pendência derivável das fontes alcançadas. Isso não afirma que a escola está em ordem.</p>`
     : `<ol>${pending.map((p) => `<li>${escHtml(p.text)} <small>(${escHtml(p.source)})</small></li>`).join("")}</ol>`;
-  const section = `<h2 style="font-size:14px">Pendências (${pending.length})</h2>${list}<p><small>Resumo elaborado com as informações disponíveis para esta conta.</small></p>`;
+  const section = `<h2 style="font-size:14px">Pendências (${pending.length})</h2>${list}<p><small>Resumo elaborado com as informações disponíveis para esta conta. Este não é documento oficial.</small></p>`;
   return tableHtml.replace("</body></html>", `${section}</body></html>`);
 }
