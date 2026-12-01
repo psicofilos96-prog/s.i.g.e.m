@@ -33,6 +33,18 @@ describe("adaptador XLSX da planilha DP", () => {
     expect(rows[0]).toMatchObject({ matricula: "1540-7", nome: "João Exemplo", admissao: "2010-02-01", nascimento: "1980-03-10" });
   });
 
+  it("recusa cabeçalhos duplicados sem confundi-los com células vazias", async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet(DP_SHEET);
+    const headers = [...DP_HEADERS];
+    headers[1] = headers[0]!;
+    sheet.addRow(headers);
+    const buffer = await workbook.xlsx.writeBuffer();
+    const bytes = new Uint8Array(buffer);
+    await expect(parseDpStaffWorkbookAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer))
+      .rejects.toThrow("cabeçalhos duplicados");
+  });
+
   it("recusa leiaute incompatível e matrícula duplicada", async () => {
     const bad = new ExcelJS.Workbook();
     bad.addWorksheet(DP_SHEET).addRow(["Nome", "Matrícula"]);
