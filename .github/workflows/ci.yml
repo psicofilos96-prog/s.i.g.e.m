@@ -197,3 +197,5 @@ jobs:
           "${staff_db[@]}" -f supabase/tests/0642_dp_identity_lookup_rpc.sql
           "${staff_db[@]}" -f drizzle/migrations/0643_admin_functional_registration_policy_v10.sql
           "${staff_db[@]}" -f supabase/tests/0643_admin_functional_registration_policy_v10.sql
+          "${staff_db[@]}" -f drizzle/migrations/0644_dp_lookup_denial_audit.sql
+          "${staff_db[@]}" -f supabase/tests/0644_dp_lookup_denial_audit.sql
