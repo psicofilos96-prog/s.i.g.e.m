@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { importMessage } from "./import-engine";
 import type { StagedRow } from "./import-engine";
 import { importRpc } from "./import-source";
 import { lookupDpIdentityByCpf } from "./dp-identity-lookup";
