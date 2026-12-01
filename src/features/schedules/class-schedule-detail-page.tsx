@@ -55,6 +55,7 @@ export function ClassScheduleDetailPage({
       />
     );
   const projection = classProjection(classId, referenceDate);
+  const readOnly = projection.readOnly || klass.situation === "Encerrada";
   const date = projection.referenceDate;
   const search = referenceSearch(date);
   const offer = getClassOffer(klass.offerId);
@@ -103,7 +104,7 @@ export function ClassScheduleDetailPage({
                 <Printer /> Imprimir
               </Link>
             </Button>
-            {projection.readOnly ? null : projection.displayed ? (
+            {readOnly ? null : projection.displayed ? (
               <Button asChild size="sm">
                 <Link to="/horarios/turmas/$turmaId/editar" params={{ turmaId: klass.id }}>
                   Editar grade demonstrativa
@@ -174,7 +175,7 @@ export function ClassScheduleDetailPage({
         title="Versão efetiva na data de referência"
         description={`${referenceContextLabel(classId, date)} ${LIFECYCLE_REFERENCE_NOTE} ${INTEGRATION_SOURCE_NOTE}`}
       />
-      {projection.readOnly ? (
+      {readOnly ? (
         <StatePanel
           tone="warning"
           title="Somente leitura"
