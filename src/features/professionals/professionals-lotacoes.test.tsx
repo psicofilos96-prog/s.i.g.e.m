@@ -304,7 +304,7 @@ describe("Lotações 9D1 — movimentação funcional", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Confirmar conclusão" }));
     expect(
       await screen.findByText(
-        "Movimentação funcional demonstrativa preparada. A lotação anterior foi preservada no histórico e a nova lotação foi preparada.",
+        "Prévia da mudança de lotação preparada. A lotação anterior foi preservada no histórico e a nova lotação foi preparada.",
       ),
     ).toBeInTheDocument();
   });
