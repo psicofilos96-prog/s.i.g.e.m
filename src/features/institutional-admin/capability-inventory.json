@@ -1748,8 +1748,7 @@
   "module": "Gestão de Pessoas",
   "firstMigration": "0113_0113_s2_s4_year_transition_exact_lookup.sql",
   "scopes": [
-   "escola",
-   "rede"
+   "escola"
   ]
  },
  {
