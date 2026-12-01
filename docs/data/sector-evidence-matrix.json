@@ -8,7 +8,6 @@
   "missingDirs": [],
   "routes": [
    "src/routes/conciliacao-pessoal.tsx",
-   "src/routes/departamento-pessoal.tsx",
    "src/routes/gestao-de-pessoas.tsx",
    "src/routes/pessoal-2026.tsx",
    "src/routes/profissionais.$id.index.tsx",
@@ -31,7 +30,7 @@
   ],
   "modules": 44,
   "withTest": 35,
-  "withScreen": 16,
+  "withScreen": 15,
   "withoutScreen": [
    "src/features/professionals/administrative-acts.ts",
    "src/features/professionals/assignment-board-model.ts",
@@ -43,6 +42,7 @@
    "src/features/professionals/coverage-map.ts",
    "src/features/professionals/educacenso-professional-matching.ts",
    "src/features/professionals/engagement-proposals.ts",
+   "src/features/professionals/functional-attention.ts",
    "src/features/professionals/functional-links.ts",
    "src/features/professionals/functional-record.ts",
    "src/features/professionals/leave-substitution.ts",
@@ -358,7 +358,7 @@
   ],
   "modules": 81,
   "withTest": 45,
-  "withScreen": 48,
+  "withScreen": 46,
   "withoutScreen": [
    "src/features/diary/attendance-correction.ts",
    "src/features/diary/attendance-temporal.ts",
