@@ -43,7 +43,7 @@ BEGIN
   IF r.outcome<>'entrada-invalida' OR r.person_id IS NOT NULL OR r.display_name IS NOT NULL THEN
     RAISE EXCEPTION 'dp-lookup-test:invalid-cpf-not-rejected';
   END IF;
-  SELECT * INTO r FROM public.dp_lookup_person_by_cpf('12345678901');
+  SELECT * INTO r FROM public.dp_lookup_person_by_cpf('16899535009');
   IF r.outcome<>'nao-encontrado' OR r.person_id IS NOT NULL THEN
     RAISE EXCEPTION 'dp-lookup-test:missing-identity-result-invalid';
   END IF;
@@ -60,7 +60,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.dp_identity_lookup_events e
     WHERE e.actor_user_id=auth.uid()
-      AND e.actor_engagement_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid
+      AND e.actor_engagement_id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid
       AND e.actor_principal_id IS NULL AND e.outcome='encontrado'
   ) THEN RAISE EXCEPTION 'dp-lookup-test:human-engagement-audit-missing'; END IF;
 
