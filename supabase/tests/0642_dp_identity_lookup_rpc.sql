@@ -34,13 +34,6 @@ BEGIN
      OR r.display_name<>'Maria Exemplo' THEN
     RAISE EXCEPTION 'dp-lookup-test:sector-admin-match-failed';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.dp_identity_lookup_events e
-    WHERE e.actor_user_id=auth.uid()
-      AND e.actor_principal_id='dddddddd-dddd-dddd-dddd-dddddddddddd'::uuid
-      AND e.actor_engagement_id IS NULL AND e.outcome='encontrado'
-  ) THEN RAISE EXCEPTION 'dp-lookup-test:sector-principal-audit-missing'; END IF;
-
   SELECT * INTO r FROM public.dp_lookup_person_by_cpf('111.111.111-11');
   IF r.outcome<>'entrada-invalida' OR r.person_id IS NOT NULL OR r.display_name IS NOT NULL THEN
     RAISE EXCEPTION 'dp-lookup-test:invalid-cpf-not-rejected';
@@ -59,13 +52,6 @@ BEGIN
   IF r.outcome<>'encontrado' OR r.person_id IS DISTINCT FROM expected_person THEN
     RAISE EXCEPTION 'dp-lookup-test:human-admin-match-failed';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.dp_identity_lookup_events e
-    WHERE e.actor_user_id=auth.uid()
-      AND e.actor_engagement_id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid
-      AND e.actor_principal_id IS NULL AND e.outcome='encontrado'
-  ) THEN RAISE EXCEPTION 'dp-lookup-test:human-engagement-audit-missing'; END IF;
-
   -- The rolling limit is per authenticated user and includes invalid attempts.
   PERFORM set_config('request.jwt.claim.sub','77777777-7777-7777-7777-777777777777',true);
   FOR i IN 1..20 LOOP
@@ -96,6 +82,18 @@ RESET ROLE;
 DO $audit$
 DECLARE failure text;
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.dp_identity_lookup_events e
+    WHERE e.actor_user_id='dddddddd-dddd-dddd-dddd-dddddddddddd'::uuid
+      AND e.actor_principal_id='dddddddd-dddd-dddd-dddd-dddddddddddd'::uuid
+      AND e.actor_engagement_id IS NULL AND e.outcome='encontrado'
+  ) THEN RAISE EXCEPTION 'dp-lookup-test:sector-principal-audit-missing'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.dp_identity_lookup_events e
+    WHERE e.actor_user_id='11111111-1111-1111-1111-111111111111'::uuid
+      AND e.actor_engagement_id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid
+      AND e.actor_principal_id IS NULL AND e.outcome='encontrado'
+  ) THEN RAISE EXCEPTION 'dp-lookup-test:human-engagement-audit-missing'; END IF;
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema='public' AND table_name='dp_identity_lookup_events'
