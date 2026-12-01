@@ -195,7 +195,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
    WHERE g.capability_id=_capability AND g.scope_level='rede'
  ) OR (
    current_setting('app.network_allowed',true)='true'
-   AND _capability IN ('manter-lotacao-da-escola','localizar-servidor-por-identificador','vincular-servidor-a-unidade')
+   AND _capability IN ('manter-lotacao-da-escola','localizar-servidor-por-identificador','vincular-servidor-a-unidade','manter-registro-funcional')
  )
 $fn$;
 CREATE FUNCTION public.effective_scope_capabilities(_on date DEFAULT current_date)
