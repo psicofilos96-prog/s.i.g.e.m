@@ -54,7 +54,7 @@ describe("Enturmação — abertura e participação de origem", () => {
     const user = userEvent.setup();
     renderOperationalRoutes("/enturmacoes/nova?aluno=alu-000");
 
-    expect(await screen.findByText("Nenhuma participação disponível.")).toBeInTheDocument();
+    expect(await screen.findByText(/Nenhuma participação disponível\./)).toBeInTheDocument();
     expect(
       screen.getByText(
         /A participação pertence ao fluxo de vínculo letivo e não é criada dentro da enturmação/,
@@ -241,7 +241,7 @@ describe("Enturmação — conflito de alocação ativa e conclusão", () => {
         )
       ).length,
     ).toBeGreaterThan(0);
-    await user.click(await screen.findByRole("button", { name: "Confirmar enturmação" }));
+    await user.click(await screen.findByRole("button", { name: "Confirmar aluno na turma" }));
     expect(
       await screen.findByRole("heading", { name: "Aluno colocado em turma", level: 1 }),
     ).toBeInTheDocument();
@@ -314,7 +314,7 @@ describe("Movimentação entre turmas", () => {
         /Operação única: encerra a alocação anterior e cria a nova alocação, preservando ambas no histórico\. Sucesso parcial não é representado/,
       ).length,
     ).toBeGreaterThan(0);
-    await user.click(await screen.findByRole("button", { name: "Confirmar movimentação" }));
+    await user.click(await screen.findByRole("button", { name: "Confirmar mudança de turma" }));
     expect(
       await screen.findByRole("heading", { name: "Aluno movimentado de turma", level: 1 }),
     ).toBeInTheDocument();
@@ -362,7 +362,7 @@ describe("Movimentação entre turmas", () => {
       within(history).getByRole("link", { name: "Turma demonstrativa 3º ano A" }),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText(/a movimentação nunca substitui a alocação anterior/).length,
+      screen.getAllByText(/Mudar de turma não apaga nem substitui os registros anteriores/).length,
     ).toBeGreaterThan(0);
   });
 
