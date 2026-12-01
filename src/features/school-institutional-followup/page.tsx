@@ -713,7 +713,7 @@ function FollowupWorkspace({ sessionKey, authority }: { sessionKey: string; auth
             ["Visitas", totals.visits, Activity], ["Prazos vencidos", totals.overdue, AlertTriangle],
           ] as const).map(([label, value, Icon]) => <div key={label} className="flex items-center justify-between rounded-xl bg-white px-4 py-3 shadow-sm">
             <div><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="mt-1 font-display text-2xl font-semibold tabular-nums">{value}</p></div>
-            <Icon className={"size-5 " + (label === "Prazos vencidos" && value > 0 ? "text-amber-600" : "text-muted-foreground/50")} />
+            <Icon className={"size-5 " + (label === "Prazos vencidos" && value > 0 ? "text-warning" : "text-muted-foreground/50")} />
           </div>)}
         </div>
         <details className="group">
@@ -746,9 +746,9 @@ function FollowupWorkspace({ sessionKey, authority }: { sessionKey: string; auth
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (changeSchool(r.school_id)) { setSchoolSection("overview"); setTab("school"); } } }}
               className={"cursor-pointer border-t border-slate-100 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary " + (r.school_id === school ? "bg-primary/5" : "")}>
               <td className="p-3"><p className="font-semibold">{r.school_name}</p>{r.inep && <p className="text-xs text-muted-foreground">INEP: {r.inep}</p>}</td>
-              <td className="p-3"><span className={"inline-flex min-w-8 justify-center rounded-full px-2 py-1 text-xs font-semibold tabular-nums " + (r.visits > 0 ? "bg-blue-50 text-blue-700" : "bg-slate-100 text-slate-500")}>{r.visits}</span></td>
-              <td className="p-3"><span className={"inline-flex min-w-8 justify-center rounded-full px-2 py-1 text-xs font-semibold tabular-nums " + (r.actions > 0 ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>{r.actions}</span></td>
-              <td className="p-3"><span className={"inline-flex min-w-8 justify-center rounded-full px-2 py-1 text-xs font-semibold tabular-nums " + (r.overdue > 0 ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-500")}>{r.overdue}</span></td>
+              <td className="p-3"><span className={"inline-flex min-w-8 justify-center rounded-full px-2 py-1 text-xs font-semibold tabular-nums " + (r.visits > 0 ? "bg-info/10 text-info" : "bg-slate-100 text-slate-500")}>{r.visits}</span></td>
+              <td className="p-3"><span className={"inline-flex min-w-8 justify-center rounded-full px-2 py-1 text-xs font-semibold tabular-nums " + (r.actions > 0 ? "bg-success/10 text-success" : "bg-slate-100 text-slate-500")}>{r.actions}</span></td>
+              <td className="p-3"><span className={"inline-flex min-w-8 justify-center rounded-full px-2 py-1 text-xs font-semibold tabular-nums " + (r.overdue > 0 ? "bg-destructive/10 text-destructive" : "bg-slate-100 text-slate-500")}>{r.overdue}</span></td>
               <td className="p-3 text-right"><ChevronRight className="ml-auto size-4 text-muted-foreground" /></td>
             </tr>)}</tbody></table>
           </div>
@@ -801,8 +801,8 @@ function FollowupWorkspace({ sessionKey, authority }: { sessionKey: string; auth
         {([["Visitas", stats.visits], ["Medidas", stats.actions], ["Concluídas", stats.completed], ["Sem atualização", stats.withoutUpdate], ["Sem prazo", stats.noDueDate]] as const).map(([l, v]) =>
           <div key={l} className="rounded-lg border border-border/60 bg-card p-3"><p className="text-xs text-muted-foreground">{l}</p><p className="font-display text-2xl font-semibold tabular-nums">{v}</p></div>)}
       </div>}
-      {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-      {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}
+      {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+      {notice && <p role="status" className="rounded-lg bg-success/10 p-3 text-sm text-success">{notice}
         <button type="button" className="float-right font-medium" aria-label="Fechar aviso" onClick={() => setNotice("")}>×</button></p>}
       {hasUnsavedFollowup && <p role="status" className="text-xs text-muted-foreground">
         Há um formulário em preenchimento ou envio. Salve ou cancele antes de sair desta página;
