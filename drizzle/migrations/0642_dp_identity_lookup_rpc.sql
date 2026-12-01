@@ -92,6 +92,14 @@ BEGIN
     END;
   END IF;
 
+  IF v_outcome='encontrado' THEN
+    SELECT p.display_name INTO v_name
+    FROM public.institutional_persons p
+    WHERE p.id=v_person_ids[1]
+      AND p.actor_nature='pessoa-natural';
+    IF v_name IS NULL THEN v_outcome:='conflito'; END IF;
+  END IF;
+
   INSERT INTO public.dp_identity_lookup_events(
     actor_user_id,actor_engagement_id,actor_principal_id,outcome
   ) VALUES (
@@ -99,21 +107,6 @@ BEGIN
   );
 
   IF v_outcome='encontrado' THEN
-    SELECT p.display_name INTO v_name
-    FROM public.institutional_persons p
-    WHERE p.id=v_person_ids[1]
-      AND p.actor_nature='pessoa-natural';
-    IF v_name IS NULL THEN
-      -- An identifier attached to a non-natural/missing person is not a safe match.
-      UPDATE public.dp_identity_lookup_events
-      SET outcome='conflito'
-      WHERE id=(
-        SELECT e.id FROM public.dp_identity_lookup_events e
-        WHERE e.actor_user_id=auth.uid()
-        ORDER BY e.created_at DESC,e.id DESC LIMIT 1
-      );
-      RAISE EXCEPTION 'dp-lookup:canonical-person-invalid';
-    END IF;
     RETURN QUERY SELECT 'encontrado'::text,v_person_ids[1],v_name;
   ELSE
     RETURN QUERY SELECT v_outcome,NULL::uuid,NULL::text;
