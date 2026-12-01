@@ -30,7 +30,7 @@ describe("Perfil Docente — seleção da página inicial", () => {
 
   it("preserva outras estações quando a pessoa também pode acessá-las", () => {
     expect(usesTeacherHome(authority({ capabilities: [
-      { capabilityId: "registrar-aula" }, { capabilityId: "consultar-secretaria" },
+      { capabilityId: "registrar-aula" }, { capabilityId: "consultar-matricula-e-movimentacao" },
     ] }))).toBe(false);
   });
 });
