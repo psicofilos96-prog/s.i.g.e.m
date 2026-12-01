@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader, EmptyState, StatePanel } from "@/components/sigem/patterns";
 import { Button } from "@/components/ui/button";
 import { IMPORT_ADAPTERS, adapterById } from "./adapters";
+import { DpIdentityReview } from "./dp-identity-review";
 import {
   OUTCOME_LABEL, STATE_LABEL, applyConfirmed, countRows, importMessage, rowStates, sha256Hex,
   type ImportAdapter, type StagedRow,
@@ -36,12 +37,15 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
     if (!availableAdapters.some((item) => item.id === adapterId)) {
       setAdapterId(availableAdapters[0]!.id);
       setPreview(null);
+      setDpReviewBuffer(null);
     } else if (canImportDp && initialAdapter === "dp-quadro-funcional" && adapterId !== initialAdapter) {
       setAdapterId(initialAdapter);
       setPreview(null);
+      setDpReviewBuffer(null);
     }
   }, [availableAdapters, adapterId, canImportDp, initialAdapter]);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [dpReviewBuffer, setDpReviewBuffer] = useState<ArrayBuffer | null>(null);
   const [sourceRef, setSourceRef] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -56,7 +60,7 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
   useEffect(() => { void reload(); }, [reload]);
 
   async function onFile(f: File) {
-    setMsg(null); setPreview(null);
+    setMsg(null); setPreview(null); setDpReviewBuffer(null);
     if (adapter.id === "dp-quadro-funcional" && !canImportDp) {
       setMsg("A planilha de servidores do DP só pode ser carregada pela Administração Geral.");
       return;
@@ -72,6 +76,7 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
         : buildCenterPreview(adapter, new TextDecoder("utf-8").decode(buf), sha, f.name, existing);
       if (!r.ok) { setMsg(r.message); return; }
       setPreview({ ...r.preview, adapter });
+      setDpReviewBuffer(adapter.id === "dp-quadro-funcional" ? buf : null);
     } catch (e) { setMsg(importMessage((e as Error).message)); }
   }
 
@@ -85,7 +90,7 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
     try {
       const r = await stageBatch({ adapterId: preview.adapter.id, adapterVersion: preview.adapter.version, sourceName: preview.fileName, sourceSha256: preview.sha, rows: preview.rows, reprocessesId: reprocessOf, sourceRef: sourceRef.trim() || null });
       setMsg(r.adopted_technical_import ? "Arquivo já adotado da carga 2026: nada foi recebido nem duplicado (só prévia)." : r.already_staged ? "Este mesmo arquivo já foi recebido; abrimos o lote existente, sem duplicar." : "Lote guardado para conferência. Nada foi gravado nos cadastros.");
-      setPreview(null); setReprocessOf(null); if (r.id) setOpen(r.id); await reload();
+      setPreview(null); setDpReviewBuffer(null); setReprocessOf(null); if (r.id) setOpen(r.id); await reload();
     } catch (e) { setMsg(importMessage((e as Error).message)); } finally { setBusy(false); }
   }
 
@@ -98,7 +103,7 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
       <section className="rounded-lg border bg-card p-4 space-y-3" aria-labelledby="novo-lote">
         <h2 id="novo-lote" className="font-semibold">Novo lote{reprocessOf ? " (reprocessamento)" : ""}</h2>
         <label className="block text-sm">Formato
-          <select className="mt-1 block w-full rounded border bg-background p-2" value={adapterId} onChange={(e) => { setAdapterId(e.target.value); setPreview(null); }}>
+          <select className="mt-1 block w-full rounded border bg-background p-2" value={adapterId} onChange={(e) => { setAdapterId(e.target.value); setPreview(null); setDpReviewBuffer(null); }}>
             {availableAdapters.map((a) => <option key={a.id} value={a.id}>{a.label}{a.layoutStatus === "leiaute-ausente" ? " — leiaute oficial ausente" : ""}</option>)}
           </select>
         </label>
@@ -121,12 +126,15 @@ export function ImportCenterPage({ initialAdapter }: { initialAdapter?: string |
             <p className="text-xs text-muted-foreground break-all">Proveniência: {preview.provenance} · chave de idempotência do lote: <code>{preview.batchKey}</code> (o mesmo arquivo nunca gera segundo lote).</p>
             <RecognitionNotice sha={preview.sha} previewRows={counts.total} />
             {preview.notices && preview.notices.length > 0 && <section className="rounded-md border bg-muted/30 p-3 space-y-1" aria-label="Diagnóstico de identidade da planilha">{preview.notices.map((notice) => <p key={notice} className="text-sm">{notice}</p>)}</section>}
+            {preview.adapter.id === "dp-quadro-funcional" && canImportDp && dpReviewBuffer && (
+              <DpIdentityReview buffer={dpReviewBuffer} rows={preview.rows} onClose={() => setDpReviewBuffer(null)} />
+            )}
             <Counts counts={counts} />
             <RowsTable rows={preview.rows} />
             <ExceptionsBar rows={preview.rows} count={preview.exceptions.length} name={preview.fileName} />
             <div className="flex gap-2">
               <Button onClick={() => void stage()} disabled={busy}>Guardar lote para conferência</Button>
-              <Button variant="outline" onClick={() => setPreview(null)}>Descartar prévia</Button>
+              <Button variant="outline" onClick={() => { setPreview(null); setDpReviewBuffer(null); }}>Descartar prévia</Button>
             </div>
           </div>
         )}

@@ -11,6 +11,7 @@ export const DP_HEADERS = [
 ] as const;
 
 export type DpStaffRow = Readonly<{
+  sourceLine: number;
   matricula: string;
   nome: string;
   categoria: string | null;
@@ -118,7 +119,7 @@ export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<Dp
     seenRegistrations.add(registrationKey);
     const cpf = raw["CPF"]?.replace(/\D/g, "") ?? null;
     rows.push({
-      matricula, nome, categoria: raw["Categoria"] ?? null, qpMec: raw["QP/MEC"] ?? null, cargo: raw["Cargo"] ?? null,
+      sourceLine: n, matricula, nome, categoria: raw["Categoria"] ?? null, qpMec: raw["QP/MEC"] ?? null, cargo: raw["Cargo"] ?? null,
       funcao: raw["Função"] ?? null, lotacao: raw["Lotação"] ?? null, vinculo: raw["Vínculo"] ?? null,
       admissao: dateIso(raw["Admissão"] ?? null), nascimento: dateIso(raw["Nascimento"] ?? null), cpf,
       pis: raw["PIS"] ?? null, raw,
@@ -129,8 +130,8 @@ export async function parseDpStaffWorkbookAsync(buffer: ArrayBuffer): Promise<Dp
 }
 
 export function dpStaffRowsToParsed(rows: readonly DpStaffRow[]): ParsedRow[] {
-  return rows.map((r, i) => ({
-    lineRef: `${DP_SHEET}:${i + 2}`,
+  return rows.map((r) => ({
+    lineRef: `${DP_SHEET}:${r.sourceLine}`,
     raw: {
       matricula: r.matricula,
       matricula_norm: normalizeDpRegistration(r.matricula),
