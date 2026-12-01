@@ -38,7 +38,7 @@ describe("adaptador XLSX da planilha DP", () => {
     const sheet = workbook.addWorksheet(DP_SHEET);
     sheet.addRow([...DP_HEADERS]);
     sheet.addRow(sourceRow({ "Matrícula": "100-1" }));
-    sheet.addRow([]);
+    sheet.addRow([""]);
     sheet.addRow(sourceRow({ "Matrícula": "200-2" }));
     const output = await workbook.xlsx.writeBuffer();
     const bytes = new Uint8Array(output);
