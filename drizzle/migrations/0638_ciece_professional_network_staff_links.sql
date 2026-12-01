@@ -1,5 +1,5 @@
 -- 0638 — Política de capacidades v9: associação de servidor e importação DP sob escopos explícitos.
--- Administração importa a planilha DP; CIECE conserva importação genérica e vincula em rede; Secretaria vincula na própria escola.
+-- Administração importa a planilha DP e é a única com importação genérica; CIECE vincula em rede; Secretaria vincula na própria escola.
 -- A atuação DP legada sai da política vigente, preservando a versão histórica para auditoria.
 
 INSERT INTO public.sigem_capability_catalog(capability_id,origin)
@@ -11,7 +11,11 @@ ON CONFLICT (capability_id) DO NOTHING;
 INSERT INTO public.sigem_master_reserved_capabilities(capability_id,origin,decided_on)
 VALUES
  ('vincular-servidor-a-unidade','decisao-do-proprietario',DATE '2026-11-30'),
- ('gerir-importacao-de-servidores-dp','decisao-do-proprietario',DATE '2026-11-30')
+ ('gerir-importacao-de-servidores-dp','decisao-do-proprietario',DATE '2026-11-30'),
+ -- Sem detentor setorial na v9: importação genérica e registro funcional (após saída do DP legado)
+ -- ficam só com a Administração Geral; sem reserva, a homologação recusa como master-only-capability.
+ ('gerir-importacao-de-dados','decisao-do-proprietario',DATE '2026-11-30'),
+ ('manter-registro-funcional','decisao-do-proprietario',DATE '2026-11-30')
 ON CONFLICT (capability_id) DO NOTHING;
 
 DO $migration$
