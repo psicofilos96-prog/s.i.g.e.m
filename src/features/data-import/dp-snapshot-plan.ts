@@ -18,6 +18,7 @@ export type DpSnapshotStatus =
   | "novo"
   | "inalterado"
   | "alterado"
+  | "sem-matricula"
   | "duplicado-na-fonte"
   | "conflito-de-identidade";
 
@@ -57,7 +58,7 @@ const normalizeValue = (field: keyof DpSnapshotComparable, value: string | null)
  */
 export function buildDpSnapshotPlan(
   source: readonly DpSnapshotSourceRow[],
-  previous: readonly (DpSnapshotComparable & Readonly<{ ref: string }>)[],
+  previous: readonly (DpSnapshotComparable & Readonly<{ ref: string }> )[],
 ): DpSnapshotPlan {
   const previousByKey = new Map<string, Array<DpSnapshotComparable & { ref: string }>>();
   for (const row of previous) {
@@ -72,17 +73,15 @@ export function buildDpSnapshotPlan(
     if (key) sourceCounts.set(key, (sourceCounts.get(key) ?? 0) + 1);
   }
 
-  const seen = new Set<string>();
   const items = source.map((row): DpSnapshotItem => {
     const key = normalizeDpRegistration(row.registration);
+    if (!key) {
+      return { registrationKey: "", sourceLine: row.sourceLine, status: "sem-matricula", changedFields: [], previousRef: null };
+    }
+    if ((sourceCounts.get(key) ?? 0) > 1) {
+      return { registrationKey: key, sourceLine: row.sourceLine, status: "duplicado-na-fonte", changedFields: [], previousRef: null };
+    }
     const matches = previousByKey.get(key) ?? [];
-    if (!key || (sourceCounts.get(key) ?? 0) > 1) {
-      return { registrationKey: key, sourceLine: row.sourceLine, status: "duplicado-na-fonte", changedFields: [], previousRef: null };
-    }
-    if (seen.has(key)) {
-      return { registrationKey: key, sourceLine: row.sourceLine, status: "duplicado-na-fonte", changedFields: [], previousRef: null };
-    }
-    seen.add(key);
     if (matches.length > 1) {
       return { registrationKey: key, sourceLine: row.sourceLine, status: "conflito-de-identidade", changedFields: [], previousRef: null };
     }
@@ -102,12 +101,16 @@ export function buildDpSnapshotPlan(
     };
   });
 
-  const absentFromSource = previous.flatMap((row) => {
-    const key = normalizeDpRegistration(row.registration);
-    return key && !sourceCounts.has(key) ? [{ registrationKey: key, previousRef: row.ref }] : [];
-  });
+  // Só uma ausência inequívoca no histórico pode virar pendência. Chaves duplicadas
+  // no snapshot anterior são conflitos de dados e não devem gerar pendências repetidas.
+  const absentFromSource = [...previousByKey.entries()].flatMap(([key, rows]) =>
+    rows.length === 1 && !sourceCounts.has(key)
+      ? [{ registrationKey: key, previousRef: rows[0]!.ref }]
+      : [],
+  );
   const counts: Record<DpSnapshotStatus, number> = {
-    novo: 0, inalterado: 0, alterado: 0, "duplicado-na-fonte": 0, "conflito-de-identidade": 0,
+    novo: 0, inalterado: 0, alterado: 0, "sem-matricula": 0,
+    "duplicado-na-fonte": 0, "conflito-de-identidade": 0,
   };
   for (const item of items) counts[item.status]++;
   return { items, counts, absentFromSource };

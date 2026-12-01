@@ -31,10 +31,15 @@ describe("plano de comparação do snapshot DP", () => {
     expect(plan.items[0]?.previousRef).toBeNull();
   });
 
+  it("distingue matrícula ausente de duplicidade na fonte", () => {
+    const plan = buildDpSnapshotPlan([source({ registration: "  " })], [previous()]);
+    expect(plan.items[0]?.status).toBe("sem-matricula");
+    expect(plan.counts["sem-matricula"]).toBe(1);
+    expect(plan.counts["duplicado-na-fonte"]).toBe(0);
+  });
+
   it("bloqueia matrículas duplicadas na fonte e conflitos de chave anterior", () => {
-    const duplicate = buildDpSnapshotPlan(
-      [source(), source({ sourceLine: 3 })], [previous()],
-    );
+    const duplicate = buildDpSnapshotPlan([source(), source({ sourceLine: 3 })], [previous()]);
     expect(duplicate.counts["duplicado-na-fonte"]).toBe(2);
     const conflict = buildDpSnapshotPlan([source()], [previous(), previous({ ref: "vinculo-2" })]);
     expect(conflict.items[0]?.status).toBe("conflito-de-identidade");
@@ -44,6 +49,11 @@ describe("plano de comparação do snapshot DP", () => {
     const plan = buildDpSnapshotPlan([], [previous()]);
     expect(plan.items).toEqual([]);
     expect(plan.absentFromSource).toEqual([{ registrationKey: "15407", previousRef: "vinculo-1" }]);
+  });
+
+  it("não cria pendências duplicadas para chaves ambíguas no histórico", () => {
+    const plan = buildDpSnapshotPlan([], [previous(), previous({ ref: "vinculo-2" })]);
+    expect(plan.absentFromSource).toEqual([]);
   });
 
   it("não inclui CPF, PIS, endereço ou contato no plano de comparação", () => {
