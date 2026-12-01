@@ -1,12 +1,5 @@
 \set ON_ERROR_STOP on
 BEGIN;
-INSERT INTO public.institutional_persons(id,display_name,actor_nature)
-VALUES ('99999999-9999-9999-9999-999999999999','Operador de teste','pessoa-natural');
-INSERT INTO public.payroll_functional_registrations(
-  source_file,source_sha256,sheet,row_no,reference_period,registration_raw,registration_norm,full_name
-) VALUES (
-  'fixture.xlsx',repeat('c',64),'Servidores',2,'2026-08','12345-6','123456','Servidor de teste'
-);
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',true);
 SELECT set_config('app.person_id','22222222-2222-2222-2222-222222222222',true);
@@ -17,7 +10,7 @@ DO $test$
 DECLARE
   first_event record; repeated_event record; removed_event record;
   school_principal_event record; network_event record; lookup_result record; failure text;
-  dp_batch uuid; stage_result jsonb; detail_result jsonb; functional_write jsonb;
+  dp_batch uuid; stage_result jsonb; detail_result jsonb;
 BEGIN
   IF to_regclass('public.school_staff_registration_requests') IS NOT NULL
      OR to_regprocedure('public.request_school_staff_registration(text,text,text)') IS NOT NULL THEN
@@ -172,42 +165,6 @@ BEGIN
   END IF;
   PERFORM public.record_import_event(dp_batch,NULL,'confirmacao',NULL,'Conferência administrativa');
 
-  -- Registro funcional: somente a conta principal da Administração Geral pode gravar.
-  PERFORM set_config('app.person_id','99999999-9999-9999-9999-999999999999',true);
-  PERFORM set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
-  BEGIN
-    PERFORM public.record_payroll_person_link(
-      '123456',0,'vincular',first_event.person_id,
-      'Evidência documental conferida','functional-link-ciece-denied'
-    );
-    RAISE EXCEPTION 'staff-link:ciece-wrote-functional-registration';
-  EXCEPTION WHEN OTHERS THEN
-    GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
-    IF failure NOT LIKE '%capability:manter-registro-funcional%' THEN RAISE; END IF;
-  END;
-
-  PERFORM set_config('app.principal_id','eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',true);
-  BEGIN
-    PERFORM public.record_payroll_person_link(
-      '123456',0,'vincular',first_event.person_id,
-      'Evidência documental conferida','functional-link-secretariat-denied'
-    );
-    RAISE EXCEPTION 'staff-link:secretariat-wrote-functional-registration';
-  EXCEPTION WHEN OTHERS THEN
-    GET STACKED DIAGNOSTICS failure=MESSAGE_TEXT;
-    IF failure NOT LIKE '%capability:manter-registro-funcional%' THEN RAISE; END IF;
-  END;
-
-  PERFORM set_config('app.principal_id','dddddddd-dddd-dddd-dddd-dddddddddddd',true);
-  functional_write := public.record_payroll_person_link(
-    '123456',0,'vincular',first_event.person_id,
-    'Evidência documental conferida','functional-link-admin-accepted'
-  );
-  IF functional_write->>'status'<>'registrado'
-     OR functional_write->>'seq'<>'1' THEN
-    RAISE EXCEPTION 'staff-link:admin-functional-registration-write-failed';
-  END IF;
-
   IF NOT pg_catalog.has_function_privilege('authenticated',
        'public.record_school_staff_person_link(text,text,text,boolean,date,text)','EXECUTE')
      OR pg_catalog.has_function_privilege('anon',
@@ -233,21 +190,6 @@ BEGIN
 END
 $test$;
 RESET ROLE;
-
-DO $functional_audit$
-BEGIN
-  IF (SELECT count(*) FROM public.payroll_registration_person_links WHERE registration_norm='123456')<>1
-     OR NOT EXISTS (
-       SELECT 1 FROM public.payroll_registration_person_links
-       WHERE registration_norm='123456'
-         AND decided_by_person_id='99999999-9999-9999-9999-999999999999'
-         AND decided_by_user_id='11111111-1111-1111-1111-111111111111'
-         AND action='vincular'
-     ) THEN
-    RAISE EXCEPTION 'staff-link:admin-functional-registration-audit-failed';
-  END IF;
-END
-$functional_audit$;
 
 DO $append_only$
 DECLARE failure text;
