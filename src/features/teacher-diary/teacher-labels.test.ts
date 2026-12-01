@@ -27,7 +27,7 @@ describe("Perfil Docente — rótulos institucionais", () => {
   });
 
   it("não grava dados nem consulta CPF/documentos", () => {
-    expect(source).not.toMatch(/\\.(insert|update|upsert|delete)\\(/);
+    expect(source).not.toMatch(/\.(insert|update|upsert|delete)\(/);
     expect(source).not.toMatch(/cpf|documento|endereco/i);
   });
 });
