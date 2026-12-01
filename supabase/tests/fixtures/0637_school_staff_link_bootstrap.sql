@@ -223,7 +223,7 @@ $fn$;
 CREATE FUNCTION public.s_lookup_guard(_purpose text,_school text,_kind text) RETURNS void
 LANGUAGE plpgsql AS $$ BEGIN RETURN; END $$;
 CREATE FUNCTION public.technical_cpf_valid(_cpf text) RETURNS boolean
-LANGUAGE sql IMMUTABLE AS $ SELECT _cpf IN ('52998224725','16899535009') $;
+LANGUAGE sql IMMUTABLE AS $cpf$ SELECT _cpf IN ('52998224725','16899535009') $cpf$;
 CREATE FUNCTION public.technical_cpf_hmac(_cpf text) RETURNS text
 LANGUAGE sql IMMUTABLE AS $$ SELECT encode(extensions.digest('sigem-test:'||_cpf,'sha256'),'hex') $$;
 CREATE FUNCTION public.capability_policy_homologation_issues(_policy uuid,_valid_from date) RETURNS text
