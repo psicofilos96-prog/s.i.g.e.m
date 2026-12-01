@@ -29,8 +29,8 @@ export const readerErrorText = (e: unknown) =>
   e instanceof CalendarReaderShapeError ? "Não foi possível ler o calendário porque a resposta veio em formato inesperado. Use “Tentar novamente” para buscar outra vez." : calendarErrorMessage(e);
 
 const STATE_TEXT: Record<CalendarAtState, string> = {
-  "access-denied": "Sua conta não tem autorização para consultar calendários nesta data. Peça à gestão responsável para conferir seu acesso.",
-  homologada: "Aprovado oficialmente para a data consultada.",
+  "access-denied": "Nenhum calendário homologado disponível para esta conta. Sua conta não tem autorização para consultar calendários nesta data; peça à gestão responsável para conferir seu acesso.",
+  homologada: "Homologado na data consultada.",
   "nao-homologada": "Em construção — ainda não foi aprovado oficialmente. A equipe responsável deve concluir a revisão e aprovar o calendário.",
   revogada: "A aprovação oficial foi cancelada para esta data. Consulte a equipe responsável antes de usar este calendário.",
   "sem-versao-vigente": "Nenhuma versão válida nesta data. Confira outra data ou peça à equipe responsável que cadastre uma versão para este período.",
@@ -91,7 +91,7 @@ export function InstitutionalCalendarListView({ contextKey }: { contextKey: stri
       {fresh && !q.error && fresh.list.kind === "lido" && (
         fresh.list.versions.length === 0 ? (
           <p role="note" className="rounded border border-border bg-muted p-3 text-sm">
-            {fresh.list.audience === "construcao" ? "Nenhum calendário foi cadastrado até agora. Se a escola precisa de um calendário, use as opções de criação disponíveis nesta tela." : "Nenhum calendário foi homologado até agora. Confira com a equipe responsável se o calendário já foi criado e enviado para homologação."}
+            {fresh.list.audience === "construcao" ? "Nenhum calendário foi cadastrado até agora. Se a escola precisa de um calendário, use as opções de criação disponíveis nesta tela." : "Nenhum calendário homologado até agora. Confira com a equipe responsável se o calendário já foi criado e enviado para homologação."}
           </p>
         ) : (
           <ul className="space-y-2">
@@ -102,7 +102,7 @@ export function InstitutionalCalendarListView({ contextKey }: { contextKey: stri
                 </Link>
                 <p className="text-sm text-muted-foreground">
                   Vigência {v.validFrom}{v.validTo ? ` a ${v.validTo}` : " sem término"} ·{" "}
-                  {v.lastHomologation ? (v.lastHomologation.decision === "homologada" ? `aprovada a partir de ${v.lastHomologation.effectiveFrom}` : `cancelada a partir de ${v.lastHomologation.effectiveFrom}`) : "em preparação"}
+                  {v.lastHomologation ? (v.lastHomologation.decision === "homologada" ? `homologada a partir de ${v.lastHomologation.effectiveFrom}` : `cancelada a partir de ${v.lastHomologation.effectiveFrom}`) : "em preparação"}
                 </p>
                 <AuditBlock rows={[["Calendário", v.calendarId], ["Versão", v.versionId], ["Ato", v.actId], ["Registrada em", v.recordedAt]]} />
               </li>
