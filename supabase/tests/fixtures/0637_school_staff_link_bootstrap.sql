@@ -108,6 +108,8 @@ VALUES
 
 INSERT INTO public.institutional_engagements(id,engagement_kind_id)
 VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','secretaria-escolar');
+INSERT INTO public.institutional_engagements(id,engagement_kind_id,person_id,scope_level)
+VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','administrador-geral-do-sigem','22222222-2222-2222-2222-222222222222','rede');
 INSERT INTO public.capability_policies(id,logical_policy_id,version,status,valid_from,homologation_origin)
 VALUES ('8a903ea8-7c37-4dc6-9730-7299dad11fc6','politica-capacidades-diario',8,'homologated','2026-10-05','decisao-do-proprietario');
 INSERT INTO public.capability_policy_rules(policy_id,engagement_kind_id,capability_id,scope_dimensions)
@@ -201,10 +203,11 @@ RETURNS TABLE(
  capability_id text,engagement_id uuid,policy_id uuid,policy_version integer,scope_level text,school_id text
 )
 LANGUAGE sql STABLE AS $fn$
- SELECT x.capability_id,'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid,p.id,p.version,x.scope_level,x.school_id
+ SELECT x.capability_id,CASE WHEN x.capability_id='gerir-importacao-de-servidores-dp' THEN 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid ELSE 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid END,p.id,p.version,x.scope_level,x.school_id
  FROM (VALUES
    ('vincular-servidor-a-unidade','escola','school-1'),
-   ('vincular-servidor-a-unidade','rede',NULL::text)
+   ('vincular-servidor-a-unidade','rede',NULL::text),
+  ('gerir-importacao-de-servidores-dp','rede',NULL::text)
  ) x(capability_id,scope_level,school_id)
  CROSS JOIN LATERAL (
    SELECT cp.id,cp.version FROM public.capability_policies cp
@@ -220,7 +223,7 @@ $fn$;
 CREATE FUNCTION public.s_lookup_guard(_purpose text,_school text,_kind text) RETURNS void
 LANGUAGE plpgsql AS $$ BEGIN RETURN; END $$;
 CREATE FUNCTION public.technical_cpf_valid(_cpf text) RETURNS boolean
-LANGUAGE sql IMMUTABLE AS $$ SELECT _cpf='52998224725' $$;
+LANGUAGE sql IMMUTABLE AS $cpf$ SELECT _cpf IN ('52998224725','16899535009') $cpf$;
 CREATE FUNCTION public.technical_cpf_hmac(_cpf text) RETURNS text
 LANGUAGE sql IMMUTABLE AS $$ SELECT encode(extensions.digest('sigem-test:'||_cpf,'sha256'),'hex') $$;
 CREATE FUNCTION public.capability_policy_homologation_issues(_policy uuid,_valid_from date) RETURNS text
