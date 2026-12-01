@@ -184,20 +184,20 @@ DECLARE verified_policy_id uuid;
 BEGIN
   SELECT id INTO verified_policy_id
   FROM public.capability_policies
-  WHERE logical_verified_policy_id='politica-capacidades-diario'
+  WHERE logical_policy_id='politica-capacidades-diario'
     AND version=10 AND status='homologated';
 
   IF verified_policy_id IS NULL
      OR NOT EXISTS (
        SELECT 1 FROM public.capability_policy_rules r
-       WHERE r.verified_policy_id=verified_policy_id
+       WHERE r.policy_id=verified_policy_id
          AND engagement_kind_id='administrador-geral-do-sigem'
          AND capability_id='manter-registro-funcional'
          AND scope_dimensions=ARRAY['network']::text[]
      )
      OR EXISTS (
        SELECT 1 FROM public.capability_policy_rules r
-       WHERE r.verified_policy_id=verified_policy_id
+       WHERE r.policy_id=verified_policy_id
          AND engagement_kind_id<>'administrador-geral-do-sigem'
          AND capability_id='manter-registro-funcional'
      )
