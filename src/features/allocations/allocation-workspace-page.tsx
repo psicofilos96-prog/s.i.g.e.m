@@ -224,7 +224,7 @@ export function AllocationWorkspacePage({
 
   const singleGrouping = selected && !needsGrouping ? (selected.item.groupings[0] ?? null) : null;
   const effectiveGrouping = needsGrouping ? draft.groupingLabel : (singleGrouping?.label ?? "");
-  const primaryLabel = isMovement ? "Confirmar mudança de turma" : "Colocar aluno na turma";
+  const primaryLabel = isMovement ? "Concluir movimentação" : "Concluir enturmação";
   // Ação institucional inválida permanece indisponível; a causa fica visível.
   const primaryDisabled = errors.length > 0;
 
@@ -248,7 +248,7 @@ export function AllocationWorkspacePage({
           </h1>
           <p className="mt-2 max-w-prose text-base text-muted-foreground">
             {isMovement
-              ? `${studentLabel} passa a estudar em ${selected?.item.name ?? "a nova turma"} a partir de ${draft.startDate ? formatBrDate(draft.startDate) : "a data informada"}. A turma anterior continua registrada no histórico.`
+              ? `${studentLabel} passa a estudar em ${selected?.item.name ?? "a nova turma"} a partir de ${draft.startDate ? formatBrDate(draft.startDate) : "a data informada"}. A turma anterior continua registrada no histórico; a movimentação nunca substitui a alocação anterior.`
               : `${studentLabel} passa a estudar em ${selected?.item.name ?? "a turma escolhida"} a partir de ${draft.startDate ? formatBrDate(draft.startDate) : "a data informada"}.`}
           </p>
 
@@ -297,7 +297,7 @@ export function AllocationWorkspacePage({
           {targets.length === 0 ? (
             <div className="rounded-lg border border-border bg-muted/40 px-4 py-3">
               <p className="text-base font-semibold text-foreground">
-                Nenhuma matrícula com participação educacional foi encontrada para este aluno. Registre o vínculo letivo e a participação no botão abaixo para continuar.
+                Nenhuma participação disponível. Nenhuma matrícula com participação educacional foi encontrada para este aluno. Registre o vínculo letivo e a participação no botão abaixo para continuar.
               </p>
               <p className="mt-1 text-sm text-muted-foreground">{NO_PARTICIPATION_NOTE}</p>
               <Button asChild variant="outline" className="mt-3 min-h-11">
@@ -832,7 +832,7 @@ export function AllocationWorkspacePage({
             currentId={stepId}
             furthestIndex={furthest}
             onSelect={goTo}
-            label={isMovement ? "Etapas para mudar o aluno de turma" : "Etapas para colocar o aluno em turma"}
+            label={isMovement ? "Etapas da movimentação" : "Etapas da enturmação"}
           />
         </div>
       </header>
