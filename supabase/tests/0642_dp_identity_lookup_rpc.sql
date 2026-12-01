@@ -80,11 +80,15 @@ BEGIN
 END
 $test$;
 
-IF NOT pg_catalog.has_function_privilege('authenticated','public.dp_lookup_person_by_cpf(text)','EXECUTE')
-   OR pg_catalog.has_function_privilege('anon','public.dp_lookup_person_by_cpf(text)','EXECUTE')
-   OR pg_catalog.has_function_privilege('service_role','public.dp_lookup_person_by_cpf(text)','EXECUTE') THEN
-  RAISE EXCEPTION 'dp-lookup-test:function-grants-not-restricted';
-END IF;
+DO $grants$
+BEGIN
+  IF NOT pg_catalog.has_function_privilege('authenticated','public.dp_lookup_person_by_cpf(text)','EXECUTE')
+     OR pg_catalog.has_function_privilege('anon','public.dp_lookup_person_by_cpf(text)','EXECUTE')
+     OR pg_catalog.has_function_privilege('service_role','public.dp_lookup_person_by_cpf(text)','EXECUTE') THEN
+    RAISE EXCEPTION 'dp-lookup-test:function-grants-not-restricted';
+  END IF;
+END
+$grants$;
 RESET ROLE;
 
 DO $audit$
