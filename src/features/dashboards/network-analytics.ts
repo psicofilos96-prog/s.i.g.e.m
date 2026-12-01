@@ -92,8 +92,10 @@ export function exportMetadata(r: NetworkReading, yn: YearNature): Record<string
   return [
     { campo: "Situação em", valor: r.asOf }, { campo: "Conhecido até", valor: r.knownAt },
     { campo: "Recorte", valor: r.school ? `escola ${r.school}` : "rede" }, { campo: "Ano", valor: r.year },
-    { campo: "Situação do ano", valor: YEAR_LABEL[yn] }, { campo: "Fonte", valor: "network_indicators_at (INVOKER, RLS)" },
-    { campo: "Tipo de informação", valor: "Resumo calculado" },
+    { campo: "Natureza do ano", valor: yn === "historico-importado" ? "Histórico (importado)" : YEAR_LABEL[yn] },
+    { campo: "Documento oficial", valor: "Não — projeção dinâmica, não documento oficial." },
+    { campo: "Fonte", valor: "network_indicators_at (INVOKER, RLS)" },
+    { campo: "Tipo de informação", valor: "Resumo calculado — projeção dinâmica" },
   ];
 }
 
