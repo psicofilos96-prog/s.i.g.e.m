@@ -11,13 +11,13 @@ BEGIN
   WHERE logical_policy_id='politica-capacidades-diario'
     AND version=9 AND status='homologated';
 
-  SELECT id INTO v10
-  FROM public.capability_policies
-  WHERE logical_policy_id='politica-capacidades-diario'
-    AND version=10 AND status='homologated'
+  SELECT p.id INTO v10
+  FROM public.capability_policies p
+  WHERE p.logical_policy_id='politica-capacidades-diario'
+    AND p.version=10 AND p.status='homologated'
     AND NOT EXISTS (
       SELECT 1 FROM public.capability_policies s
-      WHERE s.supersedes_version_id=capability_policies.id
+      WHERE s.supersedes_version_id=p.id
         AND s.status='homologated'
     );
 
