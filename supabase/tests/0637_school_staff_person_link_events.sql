@@ -204,13 +204,7 @@ BEGIN
     'Evidência documental conferida','functional-link-admin-accepted'
   );
   IF functional_write->>'status'<>'registrado'
-     OR (SELECT count(*) FROM public.payroll_registration_person_links WHERE registration_norm='123456')<>1
-     OR NOT EXISTS (
-       SELECT 1 FROM public.payroll_registration_person_links
-       WHERE registration_norm='123456'
-         AND decided_by_person_id='99999999-9999-9999-9999-999999999999'
-         AND decided_by_user_id=auth.uid()
-     ) THEN
+     OR functional_write->>'seq'<>'1' THEN
     RAISE EXCEPTION 'staff-link:admin-functional-registration-write-failed';
   END IF;
 
@@ -239,6 +233,21 @@ BEGIN
 END
 $test$;
 RESET ROLE;
+
+DO $functional_audit$
+BEGIN
+  IF (SELECT count(*) FROM public.payroll_registration_person_links WHERE registration_norm='123456')<>1
+     OR NOT EXISTS (
+       SELECT 1 FROM public.payroll_registration_person_links
+       WHERE registration_norm='123456'
+         AND decided_by_person_id='99999999-9999-9999-9999-999999999999'
+         AND decided_by_user_id='11111111-1111-1111-1111-111111111111'
+         AND action='vincular'
+     ) THEN
+    RAISE EXCEPTION 'staff-link:admin-functional-registration-audit-failed';
+  END IF;
+END
+$functional_audit$;
 
 DO $append_only$
 DECLARE failure text;
