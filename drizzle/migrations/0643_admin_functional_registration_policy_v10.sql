@@ -189,15 +189,15 @@ BEGIN
 
   IF policy_id IS NULL
      OR NOT EXISTS (
-       SELECT 1 FROM public.capability_policy_rules
-       WHERE policy_id=policy_id
+       SELECT 1 FROM public.capability_policy_rules r
+       WHERE r.policy_id=policy_id
          AND engagement_kind_id='administrador-geral-do-sigem'
          AND capability_id='manter-registro-funcional'
          AND scope_dimensions=ARRAY['network']::text[]
      )
      OR EXISTS (
-       SELECT 1 FROM public.capability_policy_rules
-       WHERE policy_id=policy_id
+       SELECT 1 FROM public.capability_policy_rules r
+       WHERE r.policy_id=policy_id
          AND engagement_kind_id<>'administrador-geral-do-sigem'
          AND capability_id='manter-registro-funcional'
      )
