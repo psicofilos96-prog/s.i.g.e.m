@@ -308,7 +308,7 @@ describe("Horários 10C — rotas e fluxos", () => {
   });
   it("mantém a versão histórica em leitura e identifica dados incompletos", async () => {
     renderOperationalRoutes("/horarios/turmas/tur-006/versoes/grd-006-v1");
-    expect(await screen.findByText("Somente leitura")).toBeInTheDocument();
+    expect(await screen.findByText("Consulta")).toBeInTheDocument();
     expect(screen.getByText("Dados históricos incompletos")).toBeInTheDocument();
   });
   it("exibe a grade exatamente como representada na versão", async () => {
