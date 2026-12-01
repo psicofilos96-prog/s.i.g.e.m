@@ -246,7 +246,7 @@ describe("Lotações 9D1 — movimentação funcional", () => {
   it("exige lotação de origem explícita e data efetiva", async () => {
     renderOperationalRoutes("/profissionais/pro-003/vinculos/vf-003/lotacoes/movimentar");
     await screen.findByRole("heading", { name: "Movimentação funcional", level: 1 });
-    expect(screen.getByRole("button", { name: "Concluir movimentação" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Confirmar mudança de lotação" })).toBeDisabled();
     expect(screen.getByLabelText("Data efetiva da movimentação")).toBeInTheDocument();
   });
 
@@ -300,11 +300,11 @@ describe("Lotações 9D1 — movimentação funcional", () => {
     fireEvent.change(screen.getByLabelText("Data efetiva da movimentação"), {
       target: { value: "2026-03-01" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Concluir movimentação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar mudança de lotação" }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirmar conclusão" }));
     expect(
       await screen.findByText(
-        "Movimentação funcional demonstrativa preparada. A lotação anterior foi preservada no histórico e a nova lotação foi preparada.",
+        "Prévia da mudança de lotação preparada. A lotação anterior foi preservada no histórico e a nova lotação foi preparada.",
       ),
     ).toBeInTheDocument();
   });

@@ -15,7 +15,7 @@ describe("AF secretaria", () => {
     expect(secretariatMessage("secretariat:year-not-open")).toMatch(/histórico/);
     expect(secretariatMessage("x")).toMatch(/Nada foi gravado/);
     expect(issueLabel("inicio-efetivo-nao-declarado")).toMatch(/não declarado/);
-    expect(yearStateLabel(null)).toMatch(/Sem estado/);
+    expect(yearStateLabel(null)).toMatch(/Situação não informada/);
   });
   it("tela não usa writers legados nem snapshot do navegador", () => {
     const src = readFileSync("src/features/school-documents/document-center-page.tsx", "utf8")
