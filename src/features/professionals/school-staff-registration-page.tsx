@@ -172,7 +172,7 @@ export function SchoolStaffRegistrationPage() {
           <div className="space-y-3 rounded-lg border p-4" role="status">
             {lookup.outcome === "encontrado" ? (
               <>
-                <p className="font-medium text-emerald-700"><CheckCircle2 className="mr-2 inline size-4" />Pessoa encontrada</p>
+                <p className="font-medium text-success"><CheckCircle2 className="mr-2 inline size-4" />Pessoa encontrada</p>
                 <p className="text-sm">Nome cadastrado: <strong>{lookup.display_name}</strong></p>
                 <p className="text-xs text-muted-foreground">A identidade existente será reutilizada.</p>
               </>
