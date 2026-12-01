@@ -10,10 +10,20 @@ const row = (id: string, outcome: StagedRow["outcome"]): StagedRow & { id: strin
   ({ id, lineRef: id, outcome, identityKey: id, values: {}, reasons: [], canonicalRef: null } as unknown as StagedRow & { id: string });
 
 describe("NIMPORT.4", () => {
-  it("adaptador com leiaute disponível tem writer; sem leiaute não presume colunas", () => {
+  it("separa leitura de arquivo da disponibilidade de writer canônico", () => {
     for (const a of IMPORT_ADAPTERS) {
-      if (a.layoutStatus === "disponivel") expect(a.apply, a.id).toBeTypeOf("function");
-      else expect(() => a.parse("a;b\n1;2")).toThrow();
+      if (a.id === "dp-quadro-funcional") {
+        // O parser/preflight do XLSX existe, mas o writer permanece bloqueado
+        // até a semântica de snapshot, vigência e ausência ser homologada.
+        expect(a.layoutStatus).toBe("disponivel");
+        expect(a.parseFile, a.id).toBeTypeOf("function");
+        expect(a.preflightFile, a.id).toBeTypeOf("function");
+        expect(a.apply, a.id).toBeUndefined();
+      } else if (a.layoutStatus === "disponivel") {
+        expect(a.apply, a.id).toBeTypeOf("function");
+      } else {
+        expect(() => a.parse("a;b\n1;2")).toThrow();
+      }
     }
   });
 
