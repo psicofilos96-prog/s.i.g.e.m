@@ -1,10 +1,5 @@
 \set ON_ERROR_STOP on
 BEGIN;
-INSERT INTO public.institutional_persons(id,display_name,actor_nature)
-VALUES ('99999999-9999-9999-9999-999999999999','Pessoa Canônica de Teste','pessoa-natural');
-INSERT INTO public.institutional_person_identifiers(person_id,identifier_kind,value)
-VALUES ('99999999-9999-9999-9999-999999999999','cpf-hmac',public.technical_cpf_hmac('52998224725'));
-
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
 SELECT set_config('app.principal_id','cccccccc-cccc-cccc-cccc-cccccccccccc',true);
@@ -13,8 +8,14 @@ SELECT set_config('app.network_allowed','false',true);
 SELECT set_config('app.school_allowed','false',true);
 
 DO $test$
-DECLARE r record; failure text; i integer;
+DECLARE r record; failure text; i integer; expected_person uuid;
 BEGIN
+  SELECT i.person_id INTO expected_person
+  FROM public.institutional_person_identifiers i
+  WHERE i.identifier_kind='cpf-hmac'
+    AND i.value=public.technical_cpf_hmac('52998224725');
+  IF expected_person IS NULL THEN RAISE EXCEPTION 'dp-lookup-test:fixture-person-missing'; END IF;
+
   -- CIECE não pode consultar identidade DP, mesmo tendo escopo de rede.
   BEGIN
     PERFORM * FROM public.dp_lookup_person_by_cpf('52998224725');
@@ -28,8 +29,8 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub','dddddddd-dddd-dddd-dddd-dddddddddddd',true);
   PERFORM set_config('app.principal_id','dddddddd-dddd-dddd-dddd-dddddddddddd',true);
   SELECT * INTO r FROM public.dp_lookup_person_by_cpf('529.982.247-25');
-  IF r.outcome<>'encontrado' OR r.person_id<>'99999999-9999-9999-9999-999999999999'::uuid
-     OR r.display_name<>'Pessoa Canônica de Teste' THEN
+  IF r.outcome<>'encontrado' OR r.person_id IS DISTINCT FROM expected_person
+     OR r.display_name<>'Maria Exemplo' THEN
     RAISE EXCEPTION 'dp-lookup-test:sector-admin-match-failed';
   END IF;
   IF NOT EXISTS (
@@ -54,7 +55,7 @@ BEGIN
   PERFORM set_config('app.person_id','22222222-2222-2222-2222-222222222222',true);
   PERFORM set_config('app.network_allowed','true',true);
   SELECT * INTO r FROM public.dp_lookup_person_by_cpf('52998224725');
-  IF r.outcome<>'encontrado' OR r.person_id<>'99999999-9999-9999-9999-999999999999'::uuid THEN
+  IF r.outcome<>'encontrado' OR r.person_id IS DISTINCT FROM expected_person THEN
     RAISE EXCEPTION 'dp-lookup-test:human-admin-match-failed';
   END IF;
   IF NOT EXISTS (
