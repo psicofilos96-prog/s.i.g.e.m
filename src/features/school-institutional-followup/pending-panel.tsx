@@ -98,7 +98,7 @@ export function InstitutionalPendingPanel({ rows, loading, error, today, selecte
             onClick={() => { cancelStaleExport(); setView(quickView); setPage(0); }}
             className={"flex items-center justify-between rounded-xl bg-white p-4 text-left shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary " + (activeCard ? "ring-2 ring-primary ring-offset-2" : "hover:bg-slate-50")}>
             <span><span className="block text-xs text-muted-foreground">{label}</span><span className="mt-1 block text-xl font-semibold tabular-nums">{value}</span></span>
-            <Icon className={"size-5 " + (index === 1 && Number(value) > 0 ? "text-amber-600" : "text-muted-foreground/60")} />
+            <Icon className={"size-5 " + (index === 1 && Number(value) > 0 ? "text-warning" : "text-muted-foreground/60")} />
           </button>;
         })}
       </div>
@@ -131,7 +131,7 @@ export function InstitutionalPendingPanel({ rows, loading, error, today, selecte
         {filtered.length} medidas · Prazos mais próximos primeiro
       </p>
       {filtered.length === 0 ? <div className="flex min-h-64 flex-col items-center justify-center rounded-xl bg-white px-6 py-12 text-center shadow-sm">
-        <span className="mb-3 rounded-full bg-emerald-50 p-3"><CheckCircle2 className="size-7 text-emerald-600" /></span>
+        <span className="mb-3 rounded-full bg-success/10 p-3"><CheckCircle2 className="size-7 text-success" /></span>
         <h3 className="font-semibold">Nenhuma providência encontrada</h3>
         <p className="mt-1 max-w-md text-sm text-muted-foreground">Nenhuma providência corresponde à seleção atual. Experimente alterar os filtros ou consultar outro período.</p>
       </div> : <>

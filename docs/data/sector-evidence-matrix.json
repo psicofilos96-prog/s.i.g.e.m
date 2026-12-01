@@ -357,7 +357,7 @@
    "src/routes/quadro-permanente-op.tsx"
   ],
   "modules": 81,
-  "withTest": 43,
+  "withTest": 45,
   "withScreen": 48,
   "withoutScreen": [
    "src/features/diary/attendance-correction.ts",

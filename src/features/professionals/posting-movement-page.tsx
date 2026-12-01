@@ -98,7 +98,7 @@ export function PostingMovementPage({
   return (
     <div className="space-y-4 pb-5">
       <OperationalPageHeader
-        title="Mudar lotação do servidor"
+        title="Movimentação funcional"
         description="Mudar a lotação encerra a lotação anterior e registra a nova, preservando o histórico do servidor."
         parent={{ label: "Profissionais", to: "/profissionais" }}
         actions={
@@ -182,7 +182,7 @@ export function PostingMovementPage({
               )}
               {preserved.length ? (
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Lotações que continuarão ativas:{" "}
+                  Lotações que permanecerão vigentes:{" "}
                   {preserved.map((item) => item.place).join("; ")}.
                 </p>
               ) : null}
@@ -218,7 +218,7 @@ export function PostingMovementPage({
               <div className="max-w-64">
                 <Field
                   id="effective-date"
-                  label="Data em que a nova lotação começa"
+                  label="Data efetiva da movimentação"
                   value={draft.effectiveDate}
                   onChange={(effectiveDate) => update({ effectiveDate })}
                   type="date"

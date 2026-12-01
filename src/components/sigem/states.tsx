@@ -194,7 +194,7 @@ export const ABSENCE_TEXT: Readonly<Record<AbsenceKind, { title: string; descrip
   "nao-configurado": { title: "Configuração pendente", description: "Esta informação depende de uma configuração que ainda não foi definida. Abra as configurações desta tela e defina os dados necessários." },
   "sem-permissao": { title: "Acesso não liberado", description: "Sua conta não tem autorização para ver esta informação. Peça à gestão responsável para conferir e liberar o acesso, se for o caso." },
   "nenhum-resultado": { title: "Nenhum resultado encontrado", description: "Nenhum item corresponde à busca ou aos filtros atuais. Altere os termos ou use “Limpar filtros” para buscar novamente." },
-  "nenhum-registro": { title: "Nenhum registro encontrado", description: "Não há registros para o período escolhido. Confira a data ou adicione o primeiro registro, se necessário." },
+  "nenhum-registro": { title: "Nenhum registro encontrado", description: "Não há registros para o período escolhido. Confira o período e a data ou adicione o primeiro registro, se necessário." },
 };
 
 export function AbsenceState({ kind, title, description, action, compact }: { kind: AbsenceKind; title?: string; description?: string; action?: ReactNode; compact?: boolean }) {

@@ -18,7 +18,7 @@ export function classifyError(msg: string): "UNAVAILABLE" | "UNKNOWN" {
 }
 const failed = (b: Omit<Block, "state" | "value" | "detail" | "reason">, error: string): Block => {
   const st = classifyError(error);
-  return { ...b, state: st, value: null, detail: st === "UNAVAILABLE" ? "Sua conta não tem acesso a esta informação nesta escola." : "Não foi possível consultar esta informação agora.", reason: st === "UNKNOWN" ? "Tente novamente mais tarde." : "Peça à gestão responsável para conferir seu acesso." };
+  return { ...b, state: st, value: null, detail: st === "UNAVAILABLE" ? "Sua conta não tem acesso a esta informação nesta escola." : "Não foi possível consultar esta informação agora.", reason: st === "UNKNOWN" ? "Falha na leitura da fonte. Tente novamente mais tarde." : "Peça à gestão responsável para conferir seu acesso." };
 };
 /** Reader que sinaliza recusa por linha (result_kind) em vez de erro. */
 function rowDenied(rows: readonly { result_kind?: string | null }[]): string | null {
@@ -149,6 +149,6 @@ export function dossierPrintHtml(tableHtml: string, pending: readonly Pending[])
   const list = pending.length === 0
     ? `<p>Nenhuma pendência derivável das fontes alcançadas. Isso não afirma que a escola está em ordem.</p>`
     : `<ol>${pending.map((p) => `<li>${escHtml(p.text)} <small>(${escHtml(p.source)})</small></li>`).join("")}</ol>`;
-  const section = `<h2 style="font-size:14px">Pendências (${pending.length})</h2>${list}<p><small>Resumo elaborado com as informações disponíveis para esta conta.</small></p>`;
+  const section = `<h2 style="font-size:14px">Pendências (${pending.length})</h2>${list}<p><small>Resumo elaborado com as informações disponíveis para esta conta. Este não é documento oficial.</small></p>`;
   return tableHtml.replace("</body></html>", `${section}</body></html>`);
 }

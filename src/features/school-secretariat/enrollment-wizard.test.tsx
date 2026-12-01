@@ -85,13 +85,13 @@ describe("matrícula guiada — tela", () => {
     fireEvent.click(screen.getByLabelText(/Aluno novo/));
     // recusa do banco: mensagem simples, nada técnico, rascunho continua
     db.failNext = "secretariat:class-invalid";
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Concluir matrícula" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sim, concluir matrícula" }));
     const alert = await screen.findByText("A turma não pertence a esta escola e ano.");
     expect(document.body.textContent).not.toMatch(/P0001|PL\/pgSQL|secretariat:|[0-9a-f]{8}-[0-9a-f]{4}-/);
     expect(alert).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Concluir matrícula" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sim, concluir matrícula" }));
     expect(await screen.findByText("Matrícula concluída — E2E Aluno")).toBeTruthy();
     expect(db.completeArgs).toMatchObject({ draft: "d-1", expected: db.seq, year: "ano-x", on: "2027-02-01", classId: "t-1" });
     // cada gravação usou a base esperada correta (sem colisão)

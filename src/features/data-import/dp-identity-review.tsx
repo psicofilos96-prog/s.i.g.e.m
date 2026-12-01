@@ -89,6 +89,7 @@ export function DpIdentityReview({ buffer, rows, onClose }: Props) {
 
   return (
     <section className="space-y-3 rounded-lg border border-primary/30 bg-muted/20 p-4" aria-labelledby="dp-identity-review-title">
+      <p className="text-sm text-muted-foreground">A comparação do nome equivalente após normalização é apenas um indício; divergências reais exigem conferência humana.</p>
       <div className="space-y-1">
         <h3 id="dp-identity-review-title" className="font-semibold">Conferência individual de identidade — DP</h3>
         <p className="text-sm text-muted-foreground">

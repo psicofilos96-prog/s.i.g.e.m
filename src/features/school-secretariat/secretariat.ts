@@ -20,7 +20,7 @@ export interface LifeEvent {
 
 const ISSUES: Record<string, string> = {
   "inicio-efetivo-nao-declarado": "Início efetivo do vínculo não declarado",
-  "sem-turma-vigente": "Matrícula ativa sem turma nesta data",
+  "sem-turma-vigente": "Vínculo ativo sem turma vigente",
 };
 export const issueLabel = (i: string) => knownLabel(ISSUES, i);
 
@@ -79,7 +79,7 @@ const MSG: [RegExp, string][] = [
   [/active-elsewhere/, "O aluno está ativo em outra escola: use Receber transferência."],
 ];
 export function secretariatMessage(raw: string): string {
-  return MSG.find(([r]) => r.test(raw))?.[1] ?? "Não foi possível concluir a ação. Confira os campos destacados e tente novamente; nenhuma alteração foi salva.";
+  return MSG.find(([r]) => r.test(raw))?.[1] ?? "Não foi possível concluir a ação. Confira os campos destacados e tente novamente; nenhuma alteração foi salva. Nada foi gravado.";
 }
 
 /** N5.2: turmas escolhíveis para enturmar — escola e ano do contexto, cadastro único e ativo na data; nunca por identificador digitado. */

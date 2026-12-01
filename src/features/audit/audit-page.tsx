@@ -74,9 +74,9 @@ export function AuditPage() {
   const modules = useMemo(() => [...new Set(ADAPTERS.map((a) => a.module))], []);
   const set = (k: keyof typeof f) => (v: string) => { setF({ ...f, [k]: v }); setCursors([null]); setSel(null); };
 
-  if (authority.status === "signed-out") return <><h1 className="sr-only">Histórico de atividades</h1><EmptyState title="Entre para consultar a auditoria" description="Entre para consultar as atividades que sua conta tem autorização para ver." /></>;
-  if (q.isLoading || authority.status === "loading") return <><h1 className="sr-only">Histórico de atividades</h1><SkeletonState label="Carregando histórico" /></>;
-  if (q.isError) return <><h1 className="sr-only">Histórico de atividades</h1><EmptyState title="Não foi possível carregar o histórico" description="Tente novamente em instantes." /></>;
+  if (authority.status === "signed-out") return <><h1 className="sr-only">Auditoria e governança de dados</h1><EmptyState title="Entre para consultar a auditoria" description="Entre para consultar as atividades que sua conta tem autorização para ver." /></>;
+  if (q.isLoading || authority.status === "loading") return <><h1 className="sr-only">Auditoria e governança de dados</h1><SkeletonState label="Carregando histórico" /></>;
+  if (q.isError) return <><h1 className="sr-only">Auditoria e governança de dados</h1><EmptyState title="Não foi possível carregar o histórico" description="Tente novamente em instantes." /></>;
 
   const exportable = canExport(actor?.capabilities ?? []);
   function exportCsv() {

@@ -153,7 +153,7 @@ export function ScheduleEditorPage({
       </div>
     );
 
-  if (mode === "edicao" && existing?.state === "Histórica")
+  if (mode === "edicao" && (existing?.state === "Histórica" || klass.situation === "Encerrada"))
     return (
       <div className="space-y-4 pb-5">
         <OperationalPageHeader
@@ -164,7 +164,7 @@ export function ScheduleEditorPage({
         <div className="surface-panel">
           <EmptyState
             icon={Lock}
-            title="Consulta"
+            title="Somente leitura"
             description="A distribuição registrada permanece como estava no período correspondente. Alterações retroativas não são oferecidas pelo editor demonstrativo."
             action={
               <Button asChild variant="outline">
