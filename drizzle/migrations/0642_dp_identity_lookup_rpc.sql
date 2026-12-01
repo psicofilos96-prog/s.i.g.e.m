@@ -25,7 +25,7 @@ CREATE OR REPLACE FUNCTION public.dp_lookup_person_by_cpf(_cpf text)
 RETURNS TABLE(outcome text,person_id uuid,display_name text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
 DECLARE
-  v_cpf text := pg_catalog.regexp_replace(coalesce(_cpf,''),'[^0-9]','','g');
+  v_cpf text;
   v_engagement uuid;
   v_principal uuid;
   v_person_ids uuid[];
@@ -62,6 +62,10 @@ BEGIN
       RAISE EXCEPTION 'dp-lookup:capability-required';
     END IF;
   END IF;
+
+  -- Bound input work before normalization; oversized payloads become invalid attempts.
+  IF coalesce(pg_catalog.length(_cpf),0)>32 THEN v_cpf:='';
+  ELSE v_cpf:=pg_catalog.regexp_replace(coalesce(_cpf,''),'[^0-9]','','g'); END IF;
 
   -- Serialize per user so concurrent requests cannot bypass the rolling limit.
   PERFORM pg_catalog.pg_advisory_xact_lock(
