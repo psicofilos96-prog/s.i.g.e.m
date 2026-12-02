@@ -71,6 +71,8 @@ BEGIN
 END
 $ordem$;
 
+RESET ROLE;
+
 -- 2. Auditoria do lote: uma linha por posição com lookup_kind = 'lote', e nenhuma coluna
 --    da tabela guarda CPF, HMAC, nome ou entrada.
 DO $audit$
@@ -93,6 +95,8 @@ BEGIN
   END IF;
 END
 $audit$;
+
+SET ROLE authenticated;
 
 -- 3. Tamanho fora do intervalo: zero e 501 posições são negadas com limite-excedido,
 --    em uma única linha de resposta (ordinal 0).
