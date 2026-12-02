@@ -114,13 +114,13 @@ BEGIN
   END IF;
 
   SELECT count(*) INTO c FROM public.dp_lookup_persons_by_cpf_batch(
-    (SELECT array_agg('168.995.350-09') FROM generate_series(1, 501))
+    (SELECT array_agg('168.995.350-09'::text) FROM generate_series(1, 501))
   );
   IF c <> 1 THEN
     RAISE EXCEPTION 'dp-batch-test:oversized-batch-row-count:%', c;
   END IF;
   SELECT * INTO r FROM public.dp_lookup_persons_by_cpf_batch(
-    (SELECT array_agg('168.995.350-09') FROM generate_series(1, 501))
+    (SELECT array_agg('168.995.350-09'::text) FROM generate_series(1, 501))
   );
   IF r.outcome <> 'negada' OR r.denial_reason <> 'limite-excedido' THEN
     RAISE EXCEPTION 'dp-batch-test:oversized-batch-not-denied';
