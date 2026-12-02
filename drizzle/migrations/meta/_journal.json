@@ -4516,6 +4516,13 @@
       "when": 1796132100000,
       "tag": "0644_dp_lookup_denial_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 645,
+      "version": "7",
+      "when": 1796132200000,
+      "tag": "0645_dp_identity_batch_lookup",
+      "breakpoints": true
     }
   ]
 }
