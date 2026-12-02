@@ -200,3 +200,4 @@ jobs:
           "${staff_db[@]}" -f drizzle/migrations/0644_dp_lookup_denial_audit.sql
           "${staff_db[@]}" -f supabase/tests/0644_dp_lookup_denial_audit.sql
           "${staff_db[@]}" -f drizzle/migrations/0645_dp_identity_batch_lookup.sql
+          "${staff_db[@]}" -f supabase/tests/0645_dp_identity_batch_lookup.sql
