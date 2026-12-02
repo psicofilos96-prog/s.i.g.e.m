@@ -38,7 +38,7 @@ BEGIN
 
   FOR r IN
     SELECT * FROM public.dp_lookup_persons_by_cpf_batch(
-      ARRAY['529.982.247-25','98765432109','111.444.777-35','abc']
+      ARRAY['529.982.247-25','98765432109','168.995.350-09','abc']
     ) ORDER BY ordinal
   LOOP
     n := n + 1;
@@ -71,6 +71,8 @@ BEGIN
 END
 $ordem$;
 
+RESET ROLE;
+
 -- 2. Auditoria do lote: uma linha por posição com lookup_kind = 'lote', e nenhuma coluna
 --    da tabela guarda CPF, HMAC, nome ou entrada.
 DO $audit$
@@ -94,6 +96,8 @@ BEGIN
 END
 $audit$;
 
+SET ROLE authenticated;
+
 -- 3. Tamanho fora do intervalo: zero e 501 posições são negadas com limite-excedido,
 --    em uma única linha de resposta (ordinal 0).
 DO $tamanho$
@@ -110,13 +114,13 @@ BEGIN
   END IF;
 
   SELECT count(*) INTO c FROM public.dp_lookup_persons_by_cpf_batch(
-    (SELECT array_agg('111.444.777-35') FROM generate_series(1, 501))
+    (SELECT array_agg('168.995.350-09'::text) FROM generate_series(1, 501))
   );
   IF c <> 1 THEN
     RAISE EXCEPTION 'dp-batch-test:oversized-batch-row-count:%', c;
   END IF;
   SELECT * INTO r FROM public.dp_lookup_persons_by_cpf_batch(
-    (SELECT array_agg('111.444.777-35') FROM generate_series(1, 501))
+    (SELECT array_agg('168.995.350-09'::text) FROM generate_series(1, 501))
   );
   IF r.outcome <> 'negada' OR r.denial_reason <> 'limite-excedido' THEN
     RAISE EXCEPTION 'dp-batch-test:oversized-batch-not-denied';
@@ -136,7 +140,7 @@ BEGIN
   PERFORM set_config('app.school_allowed', 'false', true);
 
   SELECT count(*) INTO c FROM public.dp_lookup_persons_by_cpf_batch(
-    ARRAY['529.982.247-25','111.444.777-35']
+    ARRAY['529.982.247-25','168.995.350-09']
   );
   IF c <> 1 THEN
     RAISE EXCEPTION 'dp-batch-test:denied-batch-row-count:%', c;
