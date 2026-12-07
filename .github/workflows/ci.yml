@@ -202,3 +202,4 @@ jobs:
           "${staff_db[@]}" -f drizzle/migrations/0645_dp_identity_batch_lookup.sql
           "${staff_db[@]}" -f supabase/tests/0645_dp_identity_batch_lookup.sql
           "${staff_db[@]}" -f drizzle/migrations/0646_retire_test_school_99999901_cleanup.sql
+          "${staff_db[@]}" -f drizzle/migrations/0647_school_inep99999901_owner_provenance.sql
