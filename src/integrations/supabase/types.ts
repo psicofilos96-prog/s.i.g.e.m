@@ -14339,6 +14339,55 @@ export type Database = {
         }
         Relationships: []
       }
+      dp_identity_lookup_events: {
+        Row: {
+          actor_engagement_id: string | null
+          actor_principal_id: string | null
+          actor_user_id: string
+          created_at: string
+          denial_reason: string | null
+          id: string
+          lookup_kind: string
+          outcome: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_engagement_id?: string | null
+          actor_principal_id?: string | null
+          actor_user_id: string
+          created_at?: string
+          denial_reason?: string | null
+          id?: string
+          lookup_kind?: string
+          outcome: string
+        }
+        Update: {
+          actor_engagement_id?: string | null
+          actor_principal_id?: string | null
+          actor_user_id?: string
+          created_at?: string
+          denial_reason?: string | null
+          id?: string
+          lookup_kind?: string
+          outcome?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dp_identity_lookup_events_actor_engagement_id_fkey"
+            columns: ["actor_engagement_id"]
+            isOneToOne: false
+            referencedRelation: "institutional_engagements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dp_identity_lookup_events_actor_principal_id_fkey"
+            columns: ["actor_principal_id"]
+            isOneToOne: false
+            referencedRelation: "institutional_sector_principals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       educacenso_aux_codes: {
         Row: {
           attrs: NonNullable<Json>
@@ -45378,6 +45427,25 @@ export type Database = {
         }
         Returns: string
       }
+      dp_lookup_person_by_cpf: {
+        Args: { _cpf: string }
+        Returns: {
+          denial_reason: string
+          display_name: string
+          outcome: string
+          person_id: string
+        }[]
+      }
+      dp_lookup_persons_by_cpf_batch: {
+        Args: { _cpfs: string[] }
+        Returns: {
+          denial_reason: string
+          display_name: string
+          ordinal: number
+          outcome: string
+          person_id: string
+        }[]
+      }
       draft_class_designation_policy: {
         Args: {
           _criterion_params: Json
@@ -56607,10 +56675,6 @@ export type Database = {
       technical_cleanup_delete_allowed: {
         Args: { _row: Json; _table: string }
         Returns: boolean
-      }
-      technical_cleanup_test_school_99999901: {
-        Args: { _hash: string; _payload: Json }
-        Returns: string
       }
       technical_correct_educacenso_2026_temporal: {
         Args: { _operation_kind: string; _payload: Json; _source_hash: string }

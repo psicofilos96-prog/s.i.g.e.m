@@ -4544,6 +4544,13 @@
       "when": 1796132500000,
       "tag": "0648_migration_runner_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 649,
+      "version": "7",
+      "when": 1796653115206,
+      "tag": "0649_apply_pending_batch_0642_0648",
+      "breakpoints": true
     }
   ]
 }

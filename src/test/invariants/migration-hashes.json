@@ -696,5 +696,6 @@
  "drizzle/migrations/0646_retire_test_school_99999901_cleanup.sql": "4066b4397e6792ecbe38299ceccfca92e91ce3ae4cf0ba481966e908f7dc7e4e",
  "drizzle/migrations/0647_school_inep99999901_owner_provenance.sql": "7725488bc2bc94b683f794625714b6808666cb4c9160ebc7c71b30a3ba5ed7ce",
  "drizzle/migrations/0648_migration_runner_trigger.sql": "b892b90795bd94833b98c3de822c4ea5b7f1484d3788abf2f8cea3225cf01985",
- "drizzle/migrations/0643_admin_functional_registration_policy_v10.sql": "2e9e9322aec073741de9d0b0aab60fe9329d1e3145531c9d475ff01c8484b0fd"
+ "drizzle/migrations/0643_admin_functional_registration_policy_v10.sql": "2e9e9322aec073741de9d0b0aab60fe9329d1e3145531c9d475ff01c8484b0fd",
+ "drizzle/migrations/0649_apply_pending_batch_0642_0648.sql": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"
 }
