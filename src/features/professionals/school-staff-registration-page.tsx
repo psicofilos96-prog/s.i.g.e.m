@@ -38,7 +38,7 @@ export function SchoolStaffRegistrationPage() {
   const [loadingSchools, setLoadingSchools] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const digits = cpf.replace(/\D/g, "");
-  const rpc = supabase.rpc as unknown as Rpc;
+  const rpc: Rpc = (fn, args) => (supabase.rpc as unknown as Rpc)(fn, args);
   const schoolId = ownSchool || selectedSchool;
   const schoolLabel = ownSchool
     ? "sua unidade escolar"
