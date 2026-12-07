@@ -12,6 +12,10 @@ DECLARE
   already boolean;
   v_inep text;
 BEGIN
+  IF to_regclass('public.institutional_school_record_versions') IS NULL THEN
+    RAISE NOTICE 'school-label-0647:record-table-absent-skipped';
+    RETURN;
+  END IF;
   SELECT EXISTS (
     SELECT 1 FROM public.institutional_school_record_versions
     WHERE school_id = 'inep-99999901'
