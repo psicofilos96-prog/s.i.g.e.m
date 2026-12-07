@@ -125,6 +125,7 @@ $policy$;
 DO $stations$
 DECLARE
   copied_count integer;
+  added_count integer;
   new_count integer;
 BEGIN
   INSERT INTO public.sector_station_rule_versions(
@@ -148,12 +149,14 @@ BEGIN
   ) VALUES (
     10,'administracao_geral','manter-registro-funcional',
     'decisao-proprietario-2026-12-01-registro-funcional-admin-geral'
-  );
+  )
+  ON CONFLICT DO NOTHING;
+  GET DIAGNOSTICS added_count=ROW_COUNT;
 
   SELECT count(*) INTO new_count
   FROM public.sector_station_rules WHERE rules_version=10;
 
-  IF new_count<>copied_count+1
+  IF new_count<>copied_count+added_count
      OR EXISTS (
        SELECT 1 FROM public.sector_station_rules
        WHERE rules_version=10

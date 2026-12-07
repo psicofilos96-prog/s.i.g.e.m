@@ -691,10 +691,10 @@
  "drizzle/migrations/0640_admin_dp_import_principal_audit.sql": "d990f4af202a2dee55f04767151b49a4a080a58095d8df7e989b1a1d9aef1afc",
  "drizzle/migrations/0641_verify_pr39_staff_dp_migrations.sql": "e73d97f3eebdb1143972fc85e0bfb4f97c1ab2828c9d3329449490c80dd47451",
  "drizzle/migrations/0642_dp_identity_lookup_rpc.sql": "7858d9bad921c4f4c77a43a62bdbdaa3c7d82d03fd93ffde0fec33ee566c3b52",
- "drizzle/migrations/0643_admin_functional_registration_policy_v10.sql": "d59e9b7767358b39e428030b1dd020144e5815a20a3af4706c3e1f1693cfa2d4",
  "drizzle/migrations/0644_dp_lookup_denial_audit.sql": "54d079e5ae950981108f7d219c5d33474b1e46b98761beb01479bb16aac663fd",
  "drizzle/migrations/0645_dp_identity_batch_lookup.sql": "f3123164d44c6833053b1b7f8ee1023bf008ac2216e6fa7f3ff3416059edaa33",
  "drizzle/migrations/0646_retire_test_school_99999901_cleanup.sql": "4066b4397e6792ecbe38299ceccfca92e91ce3ae4cf0ba481966e908f7dc7e4e",
  "drizzle/migrations/0647_school_inep99999901_owner_provenance.sql": "7725488bc2bc94b683f794625714b6808666cb4c9160ebc7c71b30a3ba5ed7ce",
- "drizzle/migrations/0648_migration_runner_trigger.sql": "b892b90795bd94833b98c3de822c4ea5b7f1484d3788abf2f8cea3225cf01985"
+ "drizzle/migrations/0648_migration_runner_trigger.sql": "b892b90795bd94833b98c3de822c4ea5b7f1484d3788abf2f8cea3225cf01985",
+ "drizzle/migrations/0643_admin_functional_registration_policy_v10.sql": "b579d8dac708bb7e4686f67c46248ffe7922fe44c6065db382e688ff5edde67a"
 }
