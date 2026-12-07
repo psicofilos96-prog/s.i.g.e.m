@@ -45,6 +45,7 @@ DECLARE
   base_policy uuid;
   new_policy uuid := gen_random_uuid();
   copied_count integer;
+  added_count integer;
   issue text;
 BEGIN
   SELECT p.id INTO base_policy
@@ -73,13 +74,20 @@ BEGIN
 
   INSERT INTO public.capability_policy_rules(
     policy_id,engagement_kind_id,capability_id,scope_dimensions
-  ) VALUES (
-    new_policy,'administrador-geral-do-sigem',
+  )
+  SELECT new_policy,'administrador-geral-do-sigem',
     'manter-registro-funcional',ARRAY['network']::text[]
+  WHERE NOT EXISTS (
+    SELECT 1 FROM public.capability_policy_rules r
+    WHERE r.policy_id=new_policy
+      AND r.engagement_kind_id='administrador-geral-do-sigem'
+      AND r.capability_id='manter-registro-funcional'
+      AND r.scope_dimensions=ARRAY['network']::text[]
   );
+  GET DIAGNOSTICS added_count=ROW_COUNT;
 
   IF copied_count < 1
-     OR (SELECT count(*) FROM public.capability_policy_rules WHERE policy_id=new_policy)<>copied_count+1
+     OR (SELECT count(*) FROM public.capability_policy_rules WHERE policy_id=new_policy)<>copied_count+added_count
      OR EXISTS (
        SELECT 1 FROM public.capability_policy_rules r
        WHERE r.policy_id=new_policy
